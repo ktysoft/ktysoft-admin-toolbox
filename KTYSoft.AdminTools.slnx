@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KTYSoft.AdminTools.Core/KTYSoft.AdminTools.Core.csproj" />
+    <Project Path="src/KTYSoft.AdminTools/KTYSoft.AdminTools.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KTYSoft.AdminTools.Tests/KTYSoft.AdminTools.Tests.csproj" />
+  </Folder>
+</Solution>

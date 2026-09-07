@@ -1,0 +1,111 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.UsersGroupsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             Loaded="OnLoaded">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Margin="0,0,14,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{l10n:Loc Usr.Title}" />
+                    <TextBlock Style="{StaticResource SectionSubtitle}" Text="{Binding StatusText}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource HeaderButton}" Content="{l10n:Loc Usr.OpenUserMgmt}"
+                            Command="{Binding OpenUserMgmtCommand}" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource HeaderPrimaryButton}" Content="{l10n:Loc Common.Refresh}"
+                            Command="{Binding RefreshCommand}" />
+                </StackPanel>
+            </DockPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{l10n:Loc Usr.Users}" Style="{StaticResource SectionSubtitle}"
+                               FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.TextPrimary}"
+                               Margin="0,0,0,8" />
+                    <ListView ItemsSource="{Binding Users}" Height="180"
+                              BorderThickness="1" BorderBrush="{DynamicResource Brush.Border}">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="{l10n:Loc Usr.Username}" Width="170">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Username}" FontWeight="SemiBold" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="{l10n:Loc Usr.Enabled}" Width="80">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Enabled, Converter={StaticResource BoolToText}}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="{l10n:Loc Usr.Description}" Width="220">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" FontSize="12" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="{l10n:Loc Usr.LastLogin}" Width="140">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding LastLogon}" FontSize="12" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <TextBlock Text="{l10n:Loc Usr.Groups}" Style="{StaticResource SectionSubtitle}"
+                               FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.TextPrimary}"
+                               Margin="0,16,0,8" />
+                    <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" Height="200">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Description}" FontSize="11"
+                                               Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Sağ: Grup üyeleri -->
+        <Border Grid.Column="1" Style="{StaticResource Card}">
+            <DockPanel>
+                <TextBlock Text="{l10n:Loc Usr.Members}" DockPanel.Dock="Top"
+                           Style="{StaticResource SectionSubtitle}" FontWeight="SemiBold" FontSize="14"
+                           Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,10" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding SelectedGroup.Members}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="4"
+                                        Margin="0,0,0,4" Padding="8,5">
+                                    <TextBlock Text="{Binding}" FontSize="12" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

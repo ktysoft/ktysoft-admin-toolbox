@@ -1,0 +1,75 @@
+﻿<Application x:Class="KTYSoft.AdminTools.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KTYSoft.AdminTools.ViewModels"
+             xmlns:v="clr-namespace:KTYSoft.AdminTools.Views"
+             xmlns:conv="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Themes/Light.xaml" />
+                <ResourceDictionary Source="Resources/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Converter'lar -->
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+            <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
+            <conv:InverseBoolConverter x:Key="InverseBool" />
+            <conv:RiskToBrushConverter x:Key="RiskToBrush" />
+            <conv:RiskToTextConverter x:Key="RiskToText" />
+            <conv:BoolToAdminTextConverter x:Key="BoolToAdminText" />
+            <conv:BoolToBrushConverter x:Key="BoolToBrush" />
+            <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
+            <conv:NormalizeTextConverter x:Key="NormalizeText" />
+            <conv:OutputKindToBrushConverter x:Key="OutputKindToBrush" />
+            <conv:FavToTextConverter x:Key="FavToText" />
+            <conv:StringEqualsToBrushConverter x:Key="ServiceStatusBrush" />
+            <conv:ServiceStatusToTextConverter x:Key="ServiceStatusToText" />
+            <conv:DiskHealthToTextConverter x:Key="DiskHealthToText" />
+            <conv:StringEqualsToBrushConverter x:Key="StatusEqualsBrush" />
+            <conv:SizeToTextConverter x:Key="SizeToText" />
+            <conv:EmptyToDashConverter x:Key="EmptyToDash" />
+            <conv:BoolToTextConverter x:Key="BoolToText" />
+
+            <!-- ViewModel -> View eşleştirmeleri -->
+            <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+                <v:DashboardView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:WindowsToolsViewModel}">
+                <v:WindowsToolsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CommandLibraryViewModel}">
+                <v:CommandLibraryView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:NetworkToolboxViewModel}">
+                <v:NetworkToolboxView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ServiceManagerViewModel}">
+                <v:ServiceManagerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ProcessManagerViewModel}">
+                <v:ProcessManagerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:StorageManagerViewModel}">
+                <v:StorageManagerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:UsersGroupsViewModel}">
+                <v:UsersGroupsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RepairCenterViewModel}">
+                <v:RepairCenterView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EnvironmentVariablesViewModel}">
+                <v:EnvironmentVariablesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <v:SettingsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AboutViewModel}">
+                <v:AboutView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

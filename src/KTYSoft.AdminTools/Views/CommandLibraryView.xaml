@@ -1,0 +1,266 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.CommandLibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             xmlns:conv="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             Loaded="OnLoaded">
+<Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="250" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="260" />
+    </Grid.ColumnDefinitions>
+
+        <!-- ===== Sol: Arama + Kategoriler ===== -->
+        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,14,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock Style="{StaticResource SectionSubtitle}" Text="{l10n:Loc Lib.Title}"
+                               FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.TextPrimary}" />
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,8,0,0"
+                             ToolTip="{l10n:Loc App.SearchPlaceholder}" />
+                </StackPanel>
+
+                <ListBox Grid.Row="1" Margin="0,12,0,0"
+                         ItemsSource="{Binding Categories}"
+                         SelectedItem="{Binding SelectedCategoryItem}"
+                         Background="Transparent" BorderThickness="0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <!-- ===== Orta: Komut listesi + detay ===== -->
+        <Grid Grid.Column="1" Margin="0,0,14,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0">
+                <ListView ItemsSource="{Binding Commands}"
+                          SelectedItem="{Binding SelectedCommand}"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="{l10n:Loc Common.Command}" Width="220">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource Brush.TextPrimary}" />
+                                            <TextBlock Text="{Binding Command}" FontFamily="Consolas" FontSize="11"
+                                                       Foreground="{DynamicResource Brush.TextSecondary}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="{l10n:Loc Common.Description}">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Description}"
+                                                   Foreground="{DynamicResource Brush.TextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" FontSize="12" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="{l10n:Loc Common.Risk}" Width="90">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource TagBadge}" HorizontalAlignment="Center">
+                                            <TextBlock Text="{Binding Risk, Converter={StaticResource RiskToText}}"
+                                                       FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{Binding Risk, Converter={StaticResource RiskToBrush}}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Width="44">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="&#xE735;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                                   Foreground="{DynamicResource Brush.Warning}"
+                                                   HorizontalAlignment="Center"
+                                                   Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVis}}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <TextBlock Style="{StaticResource EmptyStateText}" Text="{l10n:Loc Lib.NoResults}"
+                           Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+
+            <!-- Detay -->
+            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,10,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="{Binding SelectedCommand.Name, FallbackValue=''}"
+                                   FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                        <TextBlock Text="{Binding SelectedCommand.Description, FallbackValue=''}"
+                                   Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap"
+                                   Margin="0,3,0,0" />
+                        <TextBlock Text="{Binding SelectedCommand.Command, FallbackValue=''}"
+                                   FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource Brush.TextPrimary}"
+                                   Margin="0,8,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Border Style="{StaticResource TagBadge}" Margin="0,0,6,0">
+                            <TextBlock Text="{Binding SelectedCommand.Risk, Converter={StaticResource RiskToText}}"
+                                       FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{Binding SelectedCommand.Risk, Converter={StaticResource RiskToBrush}}" />
+                        </Border>
+                        <Border Style="{StaticResource TagBadge}"
+                                Visibility="{Binding SelectedCommand.RequiresAdmin, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Admin" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Brush.Warning}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l10n:Loc Lib.Run}"
+                                Command="{Binding RunCommandCommand}"
+                                IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                        <Button Content="{l10n:Loc Common.Cancel}" Margin="8,0,0,0"
+                                Command="{Binding CancelRunCommand}"
+                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="{Binding SelectedCommand.IsFavorite, Converter={StaticResource FavToText}}"
+                                Margin="8,0,0,0" Command="{Binding ToggleFavoriteCommand}"
+                                CommandParameter="{Binding SelectedCommand}" />
+                        <Button Content="{l10n:Loc Common.Copy}" Margin="8,0,0,0"
+                                Command="{Binding CopyCommandTextCommand}" />
+                    </StackPanel>
+
+                    <ProgressBar Grid.Row="2" Grid.Column="1" Width="90" Height="4" Margin="0,16,0,0"
+                                 IsIndeterminate="True"
+                                 Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Sağ: Çıktı + Geçmiş ===== -->
+        <Border Grid.Column="2" Style="{StaticResource Card}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TabControl Grid.Row="0" BorderThickness="0" Background="Transparent">
+                    <TabItem Header="{l10n:Loc Common.Output}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <UniformGrid Grid.Row="0" Columns="3" Margin="0,8,0,8">
+                                <Button Content="{l10n:Loc Out.Copy}" Command="{Binding CopyOutputCommand}"
+                                        Margin="0,0,4,0" Padding="8,5" FontSize="12" />
+                                <Button Content="{l10n:Loc Common.Save}" Command="{Binding SaveOutputCommand}"
+                                        Margin="4,0" Padding="8,5" FontSize="12" />
+                                <Button Content="{l10n:Loc Common.Clear}" Command="{Binding ClearOutputCommand}"
+                                        Margin="4,0" Padding="8,5" FontSize="12" />
+                            </UniformGrid>
+                            <ListBox Grid.Row="1" ItemsSource="{Binding Output}"
+                                     Background="{DynamicResource Brush.OutputBg}" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     VirtualizingPanel.IsVirtualizing="True">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="8,3" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter />
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Text}" FontFamily="Consolas" FontSize="12"
+                                                   Foreground="{Binding Kind, Converter={StaticResource OutputKindToBrush}}"
+                                                   TextWrapping="NoWrap" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="{l10n:Loc Lib.History}">
+                        <Grid Margin="0,8,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="{l10n:Loc Lib.ClearHistory}"
+                                        Command="{Binding ClearHistoryCommand}" Padding="8,5" FontSize="12" />
+                            </DockPanel>
+                            <ListView Grid.Row="1" ItemsSource="{Binding History}" BorderThickness="0">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="{l10n:Loc Lib.HistoryDate}" Width="120">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Date, StringFormat=HH:mm}" FontSize="12" />
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="{l10n:Loc Common.Command}" Width="240">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Command}" FontFamily="Consolas"
+                                                               FontSize="11" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="{l10n:Loc Lib.HistoryExit}" Width="60">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding ExitCode}" FontSize="12" />
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="{l10n:Loc Lib.HistoryDuration}" Width="80">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Duration, StringFormat={}{0:hh\:mm\:ss}}"
+                                                               FontSize="12" />
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

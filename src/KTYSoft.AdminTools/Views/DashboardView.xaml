@@ -1,0 +1,50 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             Loaded="OnLoaded">
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <StackPanel Margin="0,0,0,14">
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{l10n:Loc Dash.Title}" />
+                    <TextBlock Style="{StaticResource SectionSubtitle}" Text="{l10n:Loc Dash.Subtitle}" Margin="0,2,0,0" />
+
+                    <!-- Eylem butonları sağ hizalı (diğer panellerle tutarlı) -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l10n:Loc Dash.Refresh}"
+                                Command="{Binding RefreshCommand}" />
+                        <Button Content="{l10n:Loc Out.ExportTxt}" Command="{Binding ExportCommand}" Margin="8,0,0,0" />
+                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource SectionSubtitle}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Visibility="{Binding StatusMessage, Converter={StaticResource NullToCollapsed}}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Error}" Margin="0,0,0,8"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NullToCollapsed}}" />
+
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,12"
+                             Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
+
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="220" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

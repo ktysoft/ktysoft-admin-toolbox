@@ -1,0 +1,74 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.ServiceManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{l10n:Loc Svc.Title}" />
+                <TextBlock Style="{StaticResource SectionSubtitle}" Text="{Binding StatusText}" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource HeaderButton}" Content="{l10n:Loc Svc.OpenConsole}"
+                        Command="{Binding OpenConsoleCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource HeaderPrimaryButton}" Content="{l10n:Loc Common.Refresh}"
+                        Command="{Binding RefreshCommand}" />
+            </StackPanel>
+        </DockPanel>
+
+        <ListView Grid.Row="1" ItemsSource="{Binding Services}"
+                  SelectedItem="{Binding SelectedService}"
+                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="{l10n:Loc Common.Command}" Width="160">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" FontFamily="Consolas" FontSize="12" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Svc.DisplayName}" Width="260">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Common.Status}" Width="110">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Status, Converter={StaticResource ServiceStatusToText}}"
+                                           Foreground="{Binding Status, Converter={StaticResource ServiceStatusBrush}, ConverterParameter=Running}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Svc.StartupType}" Width="120">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StartupType}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="{l10n:Loc Svc.Start}" Command="{Binding StartCommand}"
+                        CommandParameter="{Binding SelectedService}" Style="{StaticResource PrimaryButton}" />
+                <Button Content="{l10n:Loc Svc.Stop}" Margin="8,0,0,0" Command="{Binding StopCommand}"
+                        CommandParameter="{Binding SelectedService}" />
+                <Button Content="{l10n:Loc Svc.Restart}" Margin="8,0,0,0" Command="{Binding RestartCommand}"
+                        CommandParameter="{Binding SelectedService}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

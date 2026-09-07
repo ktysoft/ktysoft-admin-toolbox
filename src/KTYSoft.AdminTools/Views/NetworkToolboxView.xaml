@@ -1,0 +1,94 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.NetworkToolboxView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="320" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sol: Fonksiyonlar -->
+        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,14,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionSubtitle}" Text="{l10n:Loc Net.Functions}"
+                               FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                    <TextBlock Style="{StaticResource SectionSubtitle}" Text="{l10n:Loc Net.Title}"
+                               Margin="0,2,0,0" />
+
+                    <Button Content="{l10n:Loc Net.DnsStandart}" Command="{Binding RunIpConfigCommand}"
+                            Margin="0,12,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.Ping}" Command="{Binding RunPingCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.DnsLookup}" Command="{Binding RunDnsLookupCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.TraceRoute}" Command="{Binding RunTraceRouteCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.ArpTable}" Command="{Binding RunArpCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.RouteTable}" Command="{Binding RunRouteCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.ActiveConnections}" Command="{Binding RunActiveConnectionsCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.Adapters}" Command="{Binding RunGetmacCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.FlushDns}" Command="{Binding RunFlushDnsCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+                    <Button Content="{l10n:Loc Net.DhcpInfo}" Command="{Binding RunDhcpCommand}"
+                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
+
+                    <!-- Port testi -->
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="{l10n:Loc Net.PortTest}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Brush.TextPrimary}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="70" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
+                                         Margin="8,0,0,0" />
+                            </Grid>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l10n:Loc Net.Test}"
+                                    Command="{Binding TestPortCommand}" Margin="0,8,0,0" />
+                            <TextBlock Text="{Binding Result}" FontWeight="Bold" FontSize="16"
+                                       Foreground="{DynamicResource Brush.Accent}" Margin="0,10,0,0"
+                                       HorizontalAlignment="Center"
+                                       Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Sağ: Çıktı -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource SectionSubtitle}"
+                               VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="{l10n:Loc Out.Copy}" Command="{Binding CopyOutputCommand}"
+                            Padding="10,5" FontSize="12" Margin="0,0,6,0" />
+                    <Button Content="{l10n:Loc Out.ExportTxt}" Command="{Binding ExportOutputCommand}"
+                            Padding="10,5" FontSize="12" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{l10n:Loc Net.Title}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBox Grid.Row="1" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" Margin="0,10,0,0"
+                     FontFamily="Consolas" FontSize="12"
+                     Background="{DynamicResource Brush.OutputBg}"
+                     Foreground="{DynamicResource Brush.OutputText}"
+                     CaretBrush="{DynamicResource Brush.OutputText}"
+                     BorderThickness="0" TextWrapping="NoWrap"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     VerticalScrollBarVisibility="Auto" />
+        </Grid>
+    </Grid>
+</UserControl>

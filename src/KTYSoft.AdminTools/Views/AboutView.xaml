@@ -1,0 +1,110 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             Loaded="OnLoaded">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l10n:Loc About.Title}" />
+            <TextBlock Style="{StaticResource SectionSubtitle}" Text="{Binding AppVersion, Mode=OneWay}"
+                       Margin="0,2,0,0" />
+            <TextBlock Margin="0,4,0,0" FontSize="13">
+                <Hyperlink Command="{Binding OpenWebsiteCommand}"
+                           Foreground="{DynamicResource Brush.Accent}">
+                    <Run Text="{Binding Website, Mode=OneWay}" />
+                </Hyperlink>
+            </TextBlock>
+
+            <!-- Program özeti -->
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="KtySoft Admin Toolbox" FontWeight="SemiBold" FontSize="14"
+                               Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,6" />
+                    <TextBlock Text="{l10n:Loc About.Summary}" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Brush.TextSecondary}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Geliştirici -->
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{l10n:Loc About.Developer}" FontWeight="SemiBold" FontSize="14"
+                               Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{l10n:Loc About.Developer}" FontSize="13"
+                                   Foreground="{DynamicResource Brush.TextSecondary}" />
+                        <TextBlock Grid.Column="1" Text="{l10n:Loc About.DeveloperName}" FontSize="13"
+                                   Foreground="{DynamicResource Brush.TextPrimary}" />
+                        <TextBlock Grid.Row="1" Text="{l10n:Loc About.Website}" FontSize="13"
+                                   Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,6,0,0" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,6,0,0">
+                            <Hyperlink Command="{Binding OpenWebsiteCommand}"
+                                       Foreground="{DynamicResource Brush.Accent}">
+                                <Run Text="{Binding Website, Mode=OneWay}" />
+                            </Hyperlink>
+                        </TextBlock>
+                        <TextBlock Grid.Row="2" Text="{l10n:Loc About.Email}" FontSize="13"
+                                   Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,6,0,0" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Email}" FontSize="13"
+                                   Foreground="{DynamicResource Brush.Accent}" Margin="0,6,0,0" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="{l10n:Loc About.OpenWebsite}" Command="{Binding OpenWebsiteCommand}"
+                                Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                        <Button Content="{l10n:Loc About.SendEmail}" Command="{Binding SendEmailCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Sürüm -->
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{l10n:Loc About.Version}" FontWeight="SemiBold" FontSize="14"
+                               Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,6" />
+                    <TextBlock FontSize="13" Foreground="{DynamicResource Brush.TextSecondary}">
+                        <Run Text="KtySoft Admin Toolbox " /><Run Text="{Binding AppVersion, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Margin="0,6,0,0">
+                        <Hyperlink Command="{Binding OpenWebsiteCommand}"
+                                   Foreground="{DynamicResource Brush.Accent}">
+                            <Run Text="{Binding Website, Mode=OneWay}" />
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!-- Lisans -->
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{l10n:Loc About.License}" FontWeight="SemiBold" FontSize="14"
+                               Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,6" />
+                    <TextBlock Text="{l10n:Loc About.LicenseText}" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Brush.TextSecondary}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Gömülü site tarayıcısı -->
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0"
+                    Visibility="{Binding BrowserSource, Converter={StaticResource NullToCollapsed}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Website, Mode=OneWay}" FontWeight="SemiBold" FontSize="14"
+                               Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,10" />
+                    <wv2:WebView2 x:Name="Browser" Height="420" />
+                    <TextBlock x:Name="BrowserFallback" Text="{l10n:Loc About.BrowserUnavailable}"
+                               FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"
+                               Foreground="{DynamicResource Brush.Warning}" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

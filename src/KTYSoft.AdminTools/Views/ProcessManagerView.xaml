@@ -1,0 +1,76 @@
+<UserControl x:Class="KTYSoft.AdminTools.Views.ProcessManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l10n="clr-namespace:KTYSoft.AdminTools.Infrastructure">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{l10n:Loc Proc.Title}" />
+                <TextBlock Style="{StaticResource SectionSubtitle}" Text="{Binding StatusText}" Margin="0,2,0,0" />
+            </StackPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource HeaderPrimaryButton}"
+                    Content="{l10n:Loc Common.Refresh}" Command="{Binding RefreshCommand}" />
+        </DockPanel>
+
+        <ListView Grid.Row="1" ItemsSource="{Binding Processes}"
+                  SelectedItem="{Binding Selected}"
+                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="{l10n:Loc Proc.Title}" Width="170">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Proc.PID}" Width="70">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Pid}" FontSize="12" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Proc.Mem}" Width="90">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Memory, Converter={StaticResource SizeToText}}" FontSize="12" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Proc.Path}" Width="280">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Path, Converter={StaticResource EmptyToDash}}"
+                                           TextTrimming="CharacterEllipsis" FontSize="12"
+                                           Foreground="{DynamicResource Brush.TextSecondary}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Proc.User}" Width="130">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding User, Converter={StaticResource EmptyToDash}}" FontSize="12" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource DangerButton}" Content="{l10n:Loc Proc.Kill}"
+                        Command="{Binding KillCommand}" CommandParameter="{Binding Selected}" />
+                <Button Content="{l10n:Loc Proc.OpenLocation}" Margin="8,0,0,0"
+                        Command="{Binding OpenLocationCommand}" CommandParameter="{Binding Selected}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

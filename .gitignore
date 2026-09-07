@@ -1,0 +1,46 @@
+## .NET build outputs
+bin/
+obj/
+[Oo]bj/
+[Bb]in/
+
+## Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Rider
+.idea/
+
+## User-specific
+*.user
+
+## App config
+appsettings.*.json
+*.local.json
+
+## Test results
+[Tt]est[Rr]esult*/
+[Tt]est[Rr]esult*.xml
+.vs/
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+
+## Misc
+*.log
+*.tmp
+*.temp
+Thumbs.db
+Desktop.ini
+
+## AGENTS.md is intentionally not committed
+AGENTS.md
+
+## Data files generated at runtime
+data/
+Logs/

@@ -1,0 +1,83 @@
+# KtySoft Admin Toolbox
+
+**KtySoft Admin Toolbox**, Windows sistem yöneticileri, IT destek personeli, teknik servis çalışanları ve ileri seviye Windows kullanıcıları için geliştirilen açık kaynak bir Windows yönetim ve teşhis aracıdır.
+
+Sık kullanılan CMD ve PowerShell komutlarını, Windows yönetim araçlarını, ağ, disk, servis, kullanıcı ve onarım işlemlerini tek ve modern bir arayüzde toplar.
+
+## Features
+
+- **Dashboard** — bilgisayar adı, Windows sürümü, CPU, RAM, uptime, IP/MAC, disk özeti, firewall/Defender durumu, yönetici yetkisi
+- **Windows Tools** — `compmgmt.msc`, `devmgmt.msc`, `diskmgmt.msc`, `eventvwr.msc`, `services.msc` dahil 14 yönetim aracına hızlı erişim
+- **Command Library** — JSON tabanlı merkezi komut kütüphanesi (CMD + PowerShell), arama, favoriler, geçmiş, güvenli çalıştırma (timeout, cancellation, stdout/stderr/exit code)
+- **Network Toolbox** — IP yapılandırması, ping, DNS lookup, traceroute, TCP port testi, ARP/route tabloları
+- **Service / Process Manager** — servis başlat/durdur/yeniden başlat, process listesi ve sonlandırma (onaylı)
+- **Storage Manager** — disk/volume bilgileri, Disk Management kısayolu
+- **Users & Groups** — yerel kullanıcı/grup görüntüleme
+- **Repair Center** — SFC, DISM (Check/Scan/RestoreHealth), CHKDSK tarama, network reset (risk ve admin bilgisiyle)
+- **Environment Variables** — kullanıcı/sistem değişkenleri, PATH görüntüleme
+- **Hakkımızda** — sürüm bilgisi ve gömülü tarayıcıda açılan `ktysoft.com.tr` bağlantısı
+- **Ayarlar** — Türkçe/İngilizce dil, açık/koyu tema
+
+## Requirements
+
+- Windows 10 / Windows 11 (x64)
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+- Bazı işlemler (SFC, DISM, servis yönetimi vb.) **yönetici yetkisi** gerektirir; uygulama yükseltilmemişse sizi yönlendirir
+- WebView2 çalışma ortamı (Hakkımızda sayfasındaki gömülü site için; yoksa bilgi mesajı gösterilir)
+
+## Installation
+
+Henüz yayımlanmış bir yükleyici yok. Kaynaktan derleyip çalıştırabilirsiniz (aşağıya bakın).
+Release yayımlandığında `Releases` sayfasından indirilebilir.
+
+## Build
+
+```powershell
+dotnet build KTYSoft.AdminTools.slnx -c Release
+```
+
+Testler:
+
+```powershell
+dotnet test KTYSoft.AdminTools.slnx -c Release
+```
+
+Gereksinim: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+## Development
+
+- Teknoloji: C#, .NET 10, WPF (özel gömülü pencere chrome'u), WebView2
+- Mimari: `KTYSoft.AdminTools.Core` (komut çalıştırma, sistem bilgisi, ağ, servisler — UI'dan bağımsız ve test edilebilir) + `KTYSoft.AdminTools` (WPF görünümler ve ViewModel'lar)
+- Komutlar kodda sabit değildir; `src/KTYSoft.AdminTools.Core/Data/commands.json` dosyasından yüklenir
+- Geliştirme standartları için: `AGENTS.md` (repo'ya commit edilmez), `CONTRIBUTING.md`
+- Görev listesi: `gorev-list.md`
+
+## Architecture
+
+```text
+src/
+├── KTYSoft.AdminTools.Core/   # CommandExecution, SystemInformation, Networking,
+│                              # Storage, Services, Users, Diagnostics, Repair,
+│                              # Security, Settings, Logging, Data (commands.json)
+├── KTYSoft.AdminTools/        # WPF: Views, ViewModels, Infrastructure,
+│                              # Resources (temalar, dil, ikon)
+tests/
+└── KTYSoft.AdminTools.Tests/  # Unit + XAML kaynak denetim testleri
+```
+
+## Security
+
+Bu uygulama yönetici yetkisiyle komut çalıştırabildiği için güvenlik önceliklidir:
+ayrıntılar için [`SECURITY.md`](SECURITY.md) dosyasına bakın.
+
+Özet: hazır komutlar whitelist mantığıyla yönetilir, kullanıcı girdisi doğrudan
+shell'e verilmez, tehlikeli işlemler onay ister, telemetri/analytics yoktur,
+uygulama çevrimdışı çalışır.
+
+## Contributing
+
+Katkı sağlamak için [`CONTRIBUTING.md`](CONTRIBUTING.md) dosyasına bakın.
+
+## License
+
+Bu proje [MIT Lisansı](LICENSE) ile yayınlanmaktadır.
