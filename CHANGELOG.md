@@ -4,6 +4,10 @@ Biçim: `Unreleased` / `Added` / `Changed` / `Fixed` / `Security` / `Removed`.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-09-07
+
+İlk release: KtySoft Admin Toolbox v0.1.0.
+
 ### Added
 
 - Hakkımızda sayfası başlığına tıklanabilir `ktysoft.com.tr` bağlantısı (sürüm numarasının altında).

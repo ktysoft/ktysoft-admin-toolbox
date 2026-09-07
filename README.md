@@ -27,8 +27,13 @@ Sık kullanılan CMD ve PowerShell komutlarını, Windows yönetim araçlarını
 
 ## Installation
 
-Henüz yayımlanmış bir yükleyici yok. Kaynaktan derleyip çalıştırabilirsiniz (aşağıya bakın).
-Release yayımlandığında `Releases` sayfasından indirilebilir.
+GitHub `Releases` sayfasından `KtySoft.AdminToolbox-v0.1.0-win-x64.zip` dosyasını indirip
+bir klasöre çıkarın ve `KTYSoft.AdminTools.exe` dosyasını çalıştırın.
+
+Gereksinim: [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+(framework-dependent paket; runtime kurulu olmalıdır).
+
+Kaynaktan derleyip çalıştırmak da mümkündür (aşağıya bakın).
 
 ## Build
 
