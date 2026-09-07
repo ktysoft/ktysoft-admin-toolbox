@@ -44,3 +44,7 @@ AGENTS.md
 ## Data files generated at runtime
 data/
 Logs/
+
+## NSIS installer staging
+installer/app/
+installer/output/

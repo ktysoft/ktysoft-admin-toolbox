@@ -4,6 +4,12 @@ Biçim: `Unreleased` / `Added` / `Changed` / `Fixed` / `Security` / `Removed`.
 
 ## [Unreleased]
 
+### Added
+
+- NSIS tabanlı kurulum sihirbazı (`installer/KtySoft.AdminToolbox.Setup.nsi`):
+  TR/EN dil, lisans sayfası, .NET 10 Desktop Runtime kontrolü, Başlat menüsü/Masaüstü
+  kısayolları ve kaldırma kaydı. Çıktı: `KtySoft.AdminToolbox-0.1.0-win-x64-Setup.exe`.
+
 ## [0.1.0] - 2026-09-07
 
 İlk release: KtySoft Admin Toolbox v0.1.0.
