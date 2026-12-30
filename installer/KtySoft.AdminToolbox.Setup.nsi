@@ -3,11 +3,11 @@
 ;   dotnet publish src\KTYSoft.AdminTools\KTYSoft.AdminTools.csproj -c Release -r win-x64 --self-contained false -o "installer\app"
 ;   mkdir installer\output
 ;   makensis installer\KtySoft.AdminToolbox.Setup.nsi
-; Cikti: installer\output\KtySoft.AdminToolbox-0.1.0-win-x64-Setup.exe
+; Cikti: installer\output\KtySoft.AdminToolbox-0.2.0-win-x64-Setup.exe
 
 !define APP_NAME "KtySoft Admin Toolbox"
 !define APP_EXE "KTYSoft.AdminTools.exe"
-!define APP_VERSION "0.1.0"
+!define APP_VERSION "0.2.0"
 !define APP_PUBLISHER "KTYSoft"
 !define APP_URL "https://ktysoft.com.tr"
 !define APP_ID "KtySoftAdminToolbox"

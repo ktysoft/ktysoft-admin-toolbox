@@ -4,11 +4,13 @@ Biçim: `Unreleased` / `Added` / `Changed` / `Fixed` / `Security` / `Removed`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
 - NSIS tabanlı kurulum sihirbazı (`installer/KtySoft.AdminToolbox.Setup.nsi`):
   TR/EN dil, lisans sayfası, .NET 10 Desktop Runtime kontrolü, Başlat menüsü/Masaüstü
-  kısayolları ve kaldırma kaydı. Çıktı: `KtySoft.AdminToolbox-0.1.0-win-x64-Setup.exe`.
+  kısayolları ve kaldırma kaydı. Çıktı: `KtySoft.AdminToolbox-0.2.0-win-x64-Setup.exe`.
 - Genel arama (`Ctrl+F`): sayfa, komut, Windows aracı ve onarım işlemi.
 - Komut kütüphanesinde Türkçe ad ve açıklamalar; `ping`, `tracert`, `nslookup` gibi komutlar için sunucu adı alanı.
 - Çıktıda arama, çok satır seçme, "Tümünü Seç"; yeni satırda otomatik kaydırma.

@@ -24,7 +24,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <!-- Semantic Versioning (TASK-047): MAJOR.MINOR.PATCH -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>KtySoft Admin Toolbox</Product>
     <Company>KTYSoft</Company>
     <ApplicationIcon>Resources\Icons\app.ico</ApplicationIcon>

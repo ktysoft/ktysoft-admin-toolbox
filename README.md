@@ -30,13 +30,15 @@ Sık kullanılan CMD ve PowerShell komutlarını, Windows yönetim araçlarını
 
 GitHub `Releases` sayfasından indirin:
 
-- **Önerilen:** `KtySoft.AdminToolbox-0.1.0-win-x64-Setup.exe` kurulum sihirbazını
+- **Önerilen:** `KtySoft.AdminToolbox-0.2.0-win-x64-Setup.exe` kurulum sihirbazını
   çalıştırın (Başlat menüsü/Masaüstü kısayolları ve kaldırma kaydı oluşturur).
-- **Alternatif:** `KtySoft.AdminToolbox-v0.1.0-win-x64.zip` dosyasını bir klasöre
+- **Alternatif:** `KtySoft.AdminToolbox-v0.2.0-win-x64.zip` dosyasını bir klasöre
   çıkarıp `KTYSoft.AdminTools.exe` dosyasını çalıştırın.
+- **Tek dosya:** `KtySoft.AdminToolbox-v0.2.0-win-x64-Portable.exe` kurulum ve .NET
+  gerektirmez; indirip doğrudan çalıştırın.
 
 Gereksinim: Windows 10/11 (x64) + [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-(framework-dependent paket; runtime kurulu olmalıdır — kurulum sihirbazı yoksa sizi yönlendirir).
+(kurulum ve zip için; runtime kurulu olmalıdır — kurulum sihirbazı yoksa sizi yönlendirir).
 
 Kaynaktan derleyip çalıştırmak da mümkündür (aşağıya bakın).
 

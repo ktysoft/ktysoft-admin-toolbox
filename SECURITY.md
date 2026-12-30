@@ -4,7 +4,8 @@
 
 | Sürüm | Destek durumu |
 | ----- | ------------- |
-| 0.1.x | Destekleniyor |
+| 0.2.x | Destekleniyor |
+| 0.1.x | Desteklenmiyor |
 
 Yalnızca en güncel release güvenlik düzeltmeleri alır.
 
