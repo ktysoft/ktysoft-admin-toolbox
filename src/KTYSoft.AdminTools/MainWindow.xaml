@@ -1,4 +1,4 @@
-﻿<Window x:Class="KTYSoft.AdminTools.MainWindow"
+<Window x:Class="KTYSoft.AdminTools.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:KTYSoft.AdminTools.ViewModels"
@@ -51,15 +51,15 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
                         <Button Style="{StaticResource TitleBarButton}" Click="OnMinimizeClick"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Simge durumuna küçült">
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l10n:Loc Win.Minimize}">
                             <TextBlock Text="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
                         </Button>
                         <Button Style="{StaticResource TitleBarButton}" Click="OnMaxRestoreClick"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Büyüt / Geri yükle">
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l10n:Loc Win.MaxRestore}">
                             <TextBlock x:Name="MaxRestoreGlyph" Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
                         </Button>
                         <Button Style="{StaticResource TitleBarCloseButton}" Click="OnCloseClick"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Kapat">
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l10n:Loc Common.Close}">
                             <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
                         </Button>
                     </StackPanel>
@@ -95,7 +95,7 @@
                                  Background="Transparent"
                                  BorderThickness="0"
                                  Margin="10,0,10,10"
-                                 SelectedItem="{Binding SelectedNav, Mode=OneWayToSource}">
+                                 SelectedItem="{Binding SelectedNav, Mode=TwoWay}">
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="Margin" Value="0,1" />
@@ -172,8 +172,8 @@
                     <!-- Üst bilgi -->
                     <Border Grid.Row="0" Padding="18,10" Background="{DynamicResource Brush.WindowBg}"
                             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Margin="16,0,0,0" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
                                     BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Width="9" Height="9" VerticalAlignment="Center"
@@ -185,7 +185,39 @@
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
+                            <!-- Genel arama (TASK-015) -->
+                            <Grid MaxWidth="460" HorizontalAlignment="Stretch">
+                                <TextBox x:Name="GlobalSearch" PreviewKeyDown="OnSearchKeyDown"
+                                         Text="{Binding GlobalSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{l10n:Loc Search.Placeholder}" Margin="11,0" VerticalAlignment="Center"
+                                           IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Brush.TextSecondary}"
+                                           Visibility="{Binding HasSearchText, Converter={StaticResource InverseBoolToVis}}" />
+                                <Popup IsOpen="{Binding HasSearchText, Mode=OneWay}" AllowsTransparency="True"
+                                       PlacementTarget="{Binding ElementName=GlobalSearch}" Placement="Bottom" VerticalOffset="4"
+                                       Width="{Binding ActualWidth, ElementName=GlobalSearch}">
+                                    <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+                                            BorderThickness="1" CornerRadius="8" Padding="4">
+                                        <StackPanel>
+                                            <TextBlock Text="{l10n:Loc Lib.NoResults}" Margin="10,8" Style="{StaticResource SectionSubtitle}"
+                                                       Visibility="{Binding HasNoSearchResults, Converter={StaticResource BoolToVis}}" />
+                                            <ListBox x:Name="SearchList" ItemsSource="{Binding SearchResults}" MaxHeight="420"
+                                                     BorderThickness="0" PreviewMouseLeftButtonUp="OnSearchResultClick">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Kind}" FontSize="11" Margin="12,0,0,0"
+                                                                       VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </DockPanel>
                     </Border>
 
                     <!-- Sayfa -->

@@ -100,14 +100,14 @@ public sealed class DashboardViewModel : ObservableObject
             new(loc["Dash.Cpu"], Info.Cpu),
             new(loc["Dash.Ram"], Info.Ram),
             new(loc["Dash.Architecture"], Info.Architecture),
-            new(loc["Dash.Uptime"], Info.Uptime),
+            new(loc["Dash.Uptime"], string.Format(loc["Dash.UptimeFormat"], Info.Uptime.Days, Info.Uptime.Hours, Info.Uptime.Minutes)),
             new(loc["Dash.ActiveUser"], Info.ActiveUser),
             new(loc["Dash.LocalIp"], Info.LocalIp),
             new(loc["Dash.MacAddress"], Info.MacAddress),
             new(loc["Dash.DiskUsage"], Info.DiskUsage),
             new(loc["Dash.NetworkStatus"], Info.HasNetwork ? loc["Dash.Connected"] : loc["Dash.Disconnected"]),
-            new(loc["Dash.FirewallStatus"], Info.FirewallStatus),
-            new(loc["Dash.DefenderStatus"], Info.DefenderStatus),
+            new(loc["Dash.FirewallStatus"], loc[$"Dash.Protection.{Info.FirewallStatus}"]),
+            new(loc["Dash.DefenderStatus"], loc[$"Dash.Protection.{Info.DefenderStatus}"]),
             new(loc["Set.AdminStatus"], Info.IsAdministrator ? loc["Dash.AdminYes"] : loc["Dash.AdminNo"])
         };
 

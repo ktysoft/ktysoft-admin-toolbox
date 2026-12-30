@@ -4,10 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="Adm.NotRunningAsAdmin" xml:space="preserve"><value>Uygulama yönetici olarak çalışmıyor.</value></data>
-  <data name="Adm.RequiredMessage" xml:space="preserve"><value>Bu işlem yönetici yetkisi gerektirir.</value></data>
-  <data name="Adm.RequiredTitle" xml:space="preserve"><value>Yönetici yetkisi gerekli</value></data>
-  <data name="Adm.RestartAsAdmin" xml:space="preserve"><value>Yönetici Olarak Yeniden Başlat</value></data>
   <data name="App.SearchPlaceholder" xml:space="preserve"><value>Ara (komut, kategori, tag...)</value></data>
   <data name="App.Title" xml:space="preserve"><value>KtySoft Admin Toolbox</value></data>
   <data name="Cat.Network" xml:space="preserve"><value>Ağ</value></data>
@@ -20,11 +16,9 @@
   <data name="Cat.Users" xml:space="preserve"><value>Kullanıcılar</value></data>
   <data name="Cat.WindowsTools" xml:space="preserve"><value>Windows Araçları</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>İptal</value></data>
-  <data name="Common.Category" xml:space="preserve"><value>Kategori</value></data>
   <data name="Common.Clear" xml:space="preserve"><value>Temizle</value></data>
   <data name="Common.Close" xml:space="preserve"><value>Kapat</value></data>
   <data name="Common.Command" xml:space="preserve"><value>Komut</value></data>
-  <data name="Common.Confirm" xml:space="preserve"><value>Onayla</value></data>
   <data name="Common.Copy" xml:space="preserve"><value>Kopyala</value></data>
   <data name="Common.Description" xml:space="preserve"><value>Açıklama</value></data>
   <data name="Common.Disabled" xml:space="preserve"><value>Devre Dışı</value></data>
@@ -32,9 +26,6 @@
   <data name="Common.Enabled" xml:space="preserve"><value>Etkin</value></data>
   <data name="Common.ExitCode" xml:space="preserve"><value>Çıkış Kodu</value></data>
   <data name="Common.Loading" xml:space="preserve"><value>Yükleniyor...</value></data>
-  <data name="Common.No" xml:space="preserve"><value>Hayır</value></data>
-  <data name="Common.NotRunning" xml:space="preserve"><value>Çalışmıyor</value></data>
-  <data name="Common.OK" xml:space="preserve"><value>Tamam</value></data>
   <data name="Common.Output" xml:space="preserve"><value>Çıktı</value></data>
   <data name="Common.Refresh" xml:space="preserve"><value>Yenile</value></data>
   <data name="Common.RequiresAdmin" xml:space="preserve"><value>Admin Gerektirir</value></data>
@@ -43,13 +34,9 @@
   <data name="Common.RiskDangerous" xml:space="preserve"><value>Tehlikeli</value></data>
   <data name="Common.RiskSafe" xml:space="preserve"><value>Güvenli</value></data>
   <data name="Common.RiskWarning" xml:space="preserve"><value>Uyarı</value></data>
-  <data name="Common.Running" xml:space="preserve"><value>Çalışıyor</value></data>
   <data name="Common.Save" xml:space="preserve"><value>Kaydet</value></data>
-  <data name="Common.Search" xml:space="preserve"><value>Ara</value></data>
-  <data name="Common.SelectAll" xml:space="preserve"><value>Tümünü Seç</value></data>
   <data name="Common.Status" xml:space="preserve"><value>Durum</value></data>
   <data name="Common.Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
-  <data name="Common.Yes" xml:space="preserve"><value>Evet</value></data>
   <data name="Dash.ActiveUser" xml:space="preserve"><value>Aktif Kullanıcı</value></data>
   <data name="Dash.AdminNo" xml:space="preserve"><value>Hayır</value></data>
   <data name="Dash.AdminYes" xml:space="preserve"><value>Evet</value></data>
@@ -79,7 +66,6 @@
   <data name="Env.Title" xml:space="preserve"><value>Ortam Değişkenleri</value></data>
   <data name="Env.UserVars" xml:space="preserve"><value>Kullanıcı Değişkenleri</value></data>
   <data name="Env.Value" xml:space="preserve"><value>Değer</value></data>
-  <data name="Err.CommandFailed" xml:space="preserve"><value>Komut çalıştırılamadı.</value></data>
   <data name="Err.InvalidInput" xml:space="preserve"><value>Geçersiz giriş. Lütfen kontrol edin.</value></data>
   <data name="Err.NotAdmin" xml:space="preserve"><value>Bu işlem için yönetici yetkisi gerekli.</value></data>
   <data name="Err.OperationCancelled" xml:space="preserve"><value>İşlem iptal edildi.</value></data>
@@ -93,8 +79,6 @@
   <data name="Lib.EmptyHistory" xml:space="preserve"><value>Henüz komut çalıştırılmadı.</value></data>
   <data name="Lib.Favorites" xml:space="preserve"><value>Favoriler</value></data>
   <data name="Lib.History" xml:space="preserve"><value>Geçmiş</value></data>
-  <data name="Lib.HistoryCategory" xml:space="preserve"><value>Kategori</value></data>
-  <data name="Lib.HistoryCommand" xml:space="preserve"><value>Komut</value></data>
   <data name="Lib.HistoryDate" xml:space="preserve"><value>Tarih</value></data>
   <data name="Lib.HistoryDuration" xml:space="preserve"><value>Süre</value></data>
   <data name="Lib.HistoryExit" xml:space="preserve"><value>Çıkış Kodu</value></data>
@@ -102,8 +86,6 @@
   <data name="Lib.NoSelection" xml:space="preserve"><value>Çalıştırmak için bir komut seçin.</value></data>
   <data name="Lib.RemoveFavorite" xml:space="preserve"><value>Favorilerden Çıkar</value></data>
   <data name="Lib.Run" xml:space="preserve"><value>Çalıştır</value></data>
-  <data name="Lib.RunAsAdmin" xml:space="preserve"><value>Yönetici Olarak Çalıştır</value></data>
-  <data name="Lib.Subtitle" xml:space="preserve"><value>Komut çalıştır</value></data>
   <data name="Lib.Title" xml:space="preserve"><value>Komut Kütüphanesi</value></data>
   <data name="Nav.CommandLibrary" xml:space="preserve"><value>Komut Kütüphanesi</value></data>
   <data name="Nav.Dashboard" xml:space="preserve"><value>Kontrol Paneli</value></data>
@@ -120,25 +102,21 @@
   <data name="Net.Adapters" xml:space="preserve"><value>Ağ Bağdaştırıcıları</value></data>
   <data name="Net.ArpTable" xml:space="preserve"><value>ARP Tablosu</value></data>
   <data name="Net.Closed" xml:space="preserve"><value>KAPALI</value></data>
-  <data name="Net.DhcpInfo" xml:space="preserve"><value>DHCP Bilgileri</value></data>
   <data name="Net.DnsCache" xml:space="preserve"><value>DNS Önbelleği</value></data>
   <data name="Net.DnsLookup" xml:space="preserve"><value>DNS Sorgulama</value></data>
   <data name="Net.DnsStandart" xml:space="preserve"><value>IP Yapılandırması</value></data>
   <data name="Net.Error" xml:space="preserve"><value>HATA</value></data>
   <data name="Net.FlushDns" xml:space="preserve"><value>DNS Önbelleğini Temizle</value></data>
   <data name="Net.Functions" xml:space="preserve"><value>Fonksiyonlar</value></data>
-  <data name="Net.Host" xml:space="preserve"><value>Sunucu</value></data>
   <data name="Net.Open" xml:space="preserve"><value>AÇIK</value></data>
   <data name="Net.Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="Net.Port" xml:space="preserve"><value>Port</value></data>
   <data name="Net.PortTest" xml:space="preserve"><value>Port Testi</value></data>
-  <data name="Net.Result" xml:space="preserve"><value>Sonuç</value></data>
   <data name="Net.RouteTable" xml:space="preserve"><value>Rota Tablosu</value></data>
   <data name="Net.Test" xml:space="preserve"><value>Test Et</value></data>
   <data name="Net.Timeout" xml:space="preserve"><value>ZAMAN AŞIMI</value></data>
   <data name="Net.Title" xml:space="preserve"><value>Ağ Araçları</value></data>
   <data name="Net.TraceRoute" xml:space="preserve"><value>Rota İzleme</value></data>
-  <data name="Out.Clear" xml:space="preserve"><value>Temizle</value></data>
   <data name="Out.Copy" xml:space="preserve"><value>Kopyala</value></data>
   <data name="Out.Copied" xml:space="preserve"><value>Kopyalandı.</value></data>
   <data name="Out.CopyFailed" xml:space="preserve"><value>Panoya kopyalanamadı.</value></data>
@@ -206,7 +184,6 @@
   <data name="Stor.SmartTitle" xml:space="preserve"><value>SMART Öznitelikleri</value></data>
   <data name="Stor.NoData" xml:space="preserve"><value>Depolama bilgisi alınamadı.</value></data>
   <data name="Svc.ActionFailed" xml:space="preserve"><value>Servis işlemi gerçekleştirilemedi:</value></data>
-  <data name="Svc.AdminRequired" xml:space="preserve"><value>Servis işlemleri yönetici yetkisi gerektirir.</value></data>
   <data name="Svc.ConfirmRestart" xml:space="preserve"><value>Bu servis yeniden başlatılacak. Onaylıyor musunuz?</value></data>
   <data name="Svc.ConfirmStop" xml:space="preserve"><value>Bu servis durdurulacak. Onaylıyor musunuz?</value></data>
   <data name="Svc.DisplayName" xml:space="preserve"><value>Görünen Ad</value></data>
@@ -224,7 +201,6 @@
   <data name="Svc.StartupType" xml:space="preserve"><value>Başlatma Türü</value></data>
   <data name="Svc.Stop" xml:space="preserve"><value>Durdur</value></data>
   <data name="Svc.Title" xml:space="preserve"><value>Servis Yöneticisi</value></data>
-  <data name="Tools.Failed" xml:space="preserve"><value>Araç başlatılamadı.</value></data>
   <data name="Tools.Name.CompMgmt" xml:space="preserve"><value>Bilgisayar Yönetimi</value></data>
   <data name="Tools.Name.DevMgmt" xml:space="preserve"><value>Aygıt Yöneticisi</value></data>
   <data name="Tools.Name.DiskMgmt" xml:space="preserve"><value>Disk Yönetimi</value></data>
@@ -239,8 +215,6 @@
   <data name="Tools.Name.Services" xml:space="preserve"><value>Servisler</value></data>
   <data name="Tools.Name.TaskSched" xml:space="preserve"><value>Görev Zamanlayıcı</value></data>
   <data name="Tools.Name.Wf" xml:space="preserve"><value>Windows Güvenlik Duvarı</value></data>
-  <data name="Tools.NotAvailable" xml:space="preserve"><value>Araç bu Windows sürümünde kullanılamıyor olabilir.</value></data>
-  <data name="Tools.Open" xml:space="preserve"><value>Aç</value></data>
   <data name="Tools.Subtitle" xml:space="preserve"><value>Sık kullanılan yönetim araçlarına hızlı erişim</value></data>
   <data name="Tools.Title" xml:space="preserve"><value>Windows Araçları</value></data>
   <data name="Usr.Description" xml:space="preserve"><value>Açıklama</value></data>
@@ -248,7 +222,6 @@
   <data name="Usr.Groups" xml:space="preserve"><value>Yerel Gruplar</value></data>
   <data name="Usr.LastLogin" xml:space="preserve"><value>Son Giriş</value></data>
   <data name="Usr.Members" xml:space="preserve"><value>Üyeler</value></data>
-  <data name="Usr.NoGroups" xml:space="preserve"><value>Grup bulunamadı.</value></data>
   <data name="Usr.NoData" xml:space="preserve"><value>Kullanıcı ve grup bilgisi alınamadı.</value></data>
   <data name="Usr.OpenUserMgmt" xml:space="preserve"><value>Kullanıcı Yönetimi</value></data>
   <data name="Usr.Title" xml:space="preserve"><value>Kullanıcı ve Gruplar</value></data>
@@ -269,4 +242,48 @@
   <data name="About.License" xml:space="preserve"><value>Lisans</value></data>
   <data name="About.LicenseText" xml:space="preserve"><value>Bu proje MIT Lisansı ile yayınlanmaktadır. Yazılım hiçbir garanti verilmeksizin "olduğu gibi" sunulur. Lisans koşullarının tamamı için LICENSE dosyasına bakın.</value></data>
   <data name="About.BrowserUnavailable" xml:space="preserve"><value>Gömülü tarayıcı başlatılamadı (WebView2 çalışma ortamı bulunamadı). Siteyi harici tarayıcıda açmayı deneyin.</value></data>
+  <data name="Err.InvalidHost" xml:space="preserve"><value>Geçersiz sunucu adı. Örnek: example.com ya da 192.168.1.1</value></data>
+  <data name="Common.SecondsShort" xml:space="preserve"><value>sn</value></data>
+  <data name="Common.Working" xml:space="preserve"><value>Çalışıyor...</value></data>
+  <data name="Common.Show" xml:space="preserve"><value>Göster / Gizle</value></data>
+  <data name="Dash.UptimeFormat" xml:space="preserve"><value>{0} gün {1} sa {2} dk</value></data>
+  <data name="Dash.Protection.Enabled" xml:space="preserve"><value>Etkin</value></data>
+  <data name="Dash.Protection.Partial" xml:space="preserve"><value>Kısmen etkin</value></data>
+  <data name="Dash.Protection.Disabled" xml:space="preserve"><value>Devre dışı</value></data>
+  <data name="Dash.Protection.Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
+  <data name="Lib.Host" xml:space="preserve"><value>Sunucu adı ya da IP</value></data>
+  <data name="Env.CopyPath" xml:space="preserve"><value>PATH'i Kopyala</value></data>
+  <data name="Proc.Name" xml:space="preserve"><value>İşlem Adı</value></data>
+  <data name="Proc.Cpu" xml:space="preserve"><value>İşlemci %</value></data>
+  <data name="Proc.Count" xml:space="preserve"><value>{0} işlem</value></data>
+  <data name="Proc.Killed" xml:space="preserve"><value>{0} sonlandırıldı.</value></data>
+  <data name="Proc.NotFound" xml:space="preserve"><value>{0} zaten kapanmış.</value></data>
+  <data name="Proc.Protected" xml:space="preserve"><value>{0} kritik bir Windows sürecidir, sonlandırılamaz.</value></data>
+  <data name="Svc.Count" xml:space="preserve"><value>{0} servis</value></data>
+  <data name="Svc.Started" xml:space="preserve"><value>{0} başlatıldı.</value></data>
+  <data name="Svc.Stopped" xml:space="preserve"><value>{0} durduruldu.</value></data>
+  <data name="Svc.Restarted" xml:space="preserve"><value>{0} yeniden başlatıldı.</value></data>
+  <data name="Svc.Startup.Automatic" xml:space="preserve"><value>Otomatik</value></data>
+  <data name="Svc.Startup.Manual" xml:space="preserve"><value>Elle</value></data>
+  <data name="Svc.Startup.Disabled" xml:space="preserve"><value>Devre dışı</value></data>
+  <data name="Svc.Startup.Boot" xml:space="preserve"><value>Önyükleme</value></data>
+  <data name="Svc.Startup.System" xml:space="preserve"><value>Sistem</value></data>
+  <data name="Stor.Count" xml:space="preserve"><value>{0} disk, {1} birim</value></data>
+  <data name="Stor.RelNote" xml:space="preserve"><value>Sıcaklık ve aşınma gibi sürücü sayaçları için uygulamayı yönetici olarak çalıştırın.</value></data>
+  <data name="Stor.Rel.Temperature" xml:space="preserve"><value>Sıcaklık (°C)</value></data>
+  <data name="Stor.Rel.Wear" xml:space="preserve"><value>Aşınma (%)</value></data>
+  <data name="Stor.Rel.PowerOnHours" xml:space="preserve"><value>Çalışma saati</value></data>
+  <data name="Stor.Rel.StartStopCycleCount" xml:space="preserve"><value>Açma kapama sayısı</value></data>
+  <data name="Stor.Rel.ReadErrorsTotal" xml:space="preserve"><value>Okuma hatası (toplam)</value></data>
+  <data name="Stor.Rel.ReadErrorsUncorrected" xml:space="preserve"><value>Okuma hatası (düzeltilemeyen)</value></data>
+  <data name="Stor.Rel.WriteErrorsTotal" xml:space="preserve"><value>Yazma hatası (toplam)</value></data>
+  <data name="Stor.Rel.WriteErrorsUncorrected" xml:space="preserve"><value>Yazma hatası (düzeltilemeyen)</value></data>
+  <data name="Usr.Count" xml:space="preserve"><value>{0} kullanıcı, {1} grup</value></data>
+  <data name="Usr.Never" xml:space="preserve"><value>Hiç</value></data>
+  <data name="Search.Placeholder" xml:space="preserve"><value>Komut, araç ya da sayfa ara (Ctrl+F)</value></data>
+  <data name="Search.Page" xml:space="preserve"><value>Sayfa</value></data>
+  <data name="Search.Tool" xml:space="preserve"><value>Windows aracı</value></data>
+  <data name="Search.Repair" xml:space="preserve"><value>Onarım</value></data>
+  <data name="Win.Minimize" xml:space="preserve"><value>Simge durumuna küçült</value></data>
+  <data name="Win.MaxRestore" xml:space="preserve"><value>Büyüt / Geri yükle</value></data>
 </root>

@@ -1,5 +1,3 @@
-using KTYSoft.AdminTools.Infrastructure;
-
 namespace KTYSoft.AdminTools.ViewModels;
 
 /// <summary>
@@ -14,21 +12,9 @@ public enum OutputKind
     Error
 }
 
-public sealed class OutputEntry : ObservableObject
+// Sınıf olmalı: record eşitliği aynı metinli satırların seçimini karıştırır.
+public sealed class OutputEntry(string text, OutputKind kind)
 {
-    public OutputEntry(string text, OutputKind kind)
-    {
-        Text = text;
-        Kind = kind;
-    }
-
-    public string Text { get; }
-    public OutputKind Kind { get; }
-
-    private bool _isVisible = true;
-    public bool IsVisible
-    {
-        get => _isVisible;
-        set => SetProperty(ref _isVisible, value);
-    }
+    public string Text { get; } = text;
+    public OutputKind Kind { get; } = kind;
 }

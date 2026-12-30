@@ -42,8 +42,8 @@ Desktop.ini
 AGENTS.md
 
 ## Data files generated at runtime
-data/
-Logs/
+/data/
+/Logs/
 
 ## NSIS installer staging
 installer/app/

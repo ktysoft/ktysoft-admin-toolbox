@@ -1,6 +1,4 @@
-using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Globalization;
+using KTYSoft.AdminTools.Core.CommandExecution;
 using KTYSoft.AdminTools.Core.Networking;
 using KTYSoft.AdminTools.Infrastructure;
 
@@ -11,28 +9,30 @@ namespace KTYSoft.AdminTools.ViewModels;
 /// </summary>
 public sealed class NetworkToolboxViewModel : ObservableObject
 {
-    private readonly Core.CommandExecution.AsyncCommandRunner _runner = new();
+    // tracert en kötü durumda 30 durak x 3 deneme x 4 sn bekler.
+    private static readonly TimeSpan ToolTimeout = TimeSpan.FromMinutes(6);
+
+    private readonly CommandRunner _runner = new();
+    private CancellationTokenSource? _cts;
 
     public NetworkToolboxViewModel()
     {
-        RunPingCommand = new RelayCommand(async _ => await RunNetworkToolAsync("ping", Host, BuildPingArgs()));
-        RunTraceRouteCommand = new RelayCommand(async _ => await RunNetworkToolAsync("tracert", Host, BuildTraceRouteArgs()));
-        RunDnsLookupCommand = new RelayCommand(async _ => await RunNetworkToolAsync("nslookup", Host, new[] { Host }));
-        RunFlushDnsCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("ipconfig /flushdns"));
-        RunIpConfigCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("ipconfig /all"));
-        RunActiveConnectionsCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("netstat -ano"));
-        RunArpCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("arp -a"));
-        RunRouteCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("route print"));
-        RunGetmacCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("getmac"));
-        RunDhcpCommand = new RelayCommand(async _ => await RunSimpleCommandAsync("ipconfig /all"));
+        RunPingCommand = HostTool("ping", "-n", "4");
+        RunTraceRouteCommand = HostTool("tracert", "-d");
+        RunDnsLookupCommand = HostTool("nslookup");
+        RunFlushDnsCommand = Tool("ipconfig", "/flushdns");
+        RunIpConfigCommand = Tool("ipconfig", "/all");
+        RunActiveConnectionsCommand = Tool("netstat", "-ano");
+        RunArpCommand = Tool("arp", "-a");
+        RunRouteCommand = Tool("route", "print");
+        RunGetmacCommand = Tool("getmac", "/v");
+        RunDnsCacheCommand = Tool("ipconfig", "/displaydns");
 
-        TestPortCommand = new RelayCommand(async _ => await TestPortAsync());
+        CancelCommand = new RelayCommand(_ => _cts?.Cancel(), () => IsRunning);
+        TestPortCommand = new RelayCommand(async _ => await TestPortAsync(), () => !IsPortTesting);
         CopyOutputCommand = new RelayCommand(_ => CopyOutput(), () => HasOutput);
         ExportOutputCommand = new RelayCommand(_ => ExportOutput(), () => HasOutput);
     }
-
-    public RelayCommand CopyOutputCommand { get; }
-    public RelayCommand ExportOutputCommand { get; }
 
     public RelayCommand RunPingCommand { get; }
     public RelayCommand RunTraceRouteCommand { get; }
@@ -43,8 +43,11 @@ public sealed class NetworkToolboxViewModel : ObservableObject
     public RelayCommand RunArpCommand { get; }
     public RelayCommand RunRouteCommand { get; }
     public RelayCommand RunGetmacCommand { get; }
-    public RelayCommand RunDhcpCommand { get; }
+    public RelayCommand RunDnsCacheCommand { get; }
+    public RelayCommand CancelCommand { get; }
     public RelayCommand TestPortCommand { get; }
+    public RelayCommand CopyOutputCommand { get; }
+    public RelayCommand ExportOutputCommand { get; }
 
     private string _host = "google.com";
     public string Host
@@ -64,17 +67,42 @@ public sealed class NetworkToolboxViewModel : ObservableObject
     public string Result
     {
         get => _result;
-        private set => SetProperty(ref _result, value);
+        private set
+        {
+            if (SetProperty(ref _result, value))
+            {
+                OnPropertyChanged(nameof(HasResult));
+            }
+        }
     }
+
+    public bool HasResult => !string.IsNullOrEmpty(Result);
 
     private bool _isPortTesting;
     public bool IsPortTesting
     {
         get => _isPortTesting;
-        private set => SetProperty(ref _isPortTesting, value);
+        private set
+        {
+            if (SetProperty(ref _isPortTesting, value))
+            {
+                TestPortCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
 
-    public bool HasResult => !string.IsNullOrEmpty(Result);
+    private bool _isRunning;
+    public bool IsRunning
+    {
+        get => _isRunning;
+        private set
+        {
+            if (SetProperty(ref _isRunning, value))
+            {
+                CancelCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
 
     private string _output = string.Empty;
     public string Output
@@ -85,8 +113,8 @@ public sealed class NetworkToolboxViewModel : ObservableObject
             if (SetProperty(ref _output, value))
             {
                 OnPropertyChanged(nameof(HasOutput));
-                CopyOutputCommand?.RaiseCanExecuteChanged();
-                ExportOutputCommand?.RaiseCanExecuteChanged();
+                CopyOutputCommand.RaiseCanExecuteChanged();
+                ExportOutputCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -100,34 +128,53 @@ public sealed class NetworkToolboxViewModel : ObservableObject
         private set => SetProperty(ref _status, value);
     }
 
-    private string[] BuildPingArgs() => new[] { "-n", "4", Host };
-    private string[] BuildTraceRouteArgs() => new[] { "-d", Host };
+    private RelayCommand Tool(string fileName, params string[] args) =>
+        new(async _ => await RunAsync(fileName, args));
 
-    private async Task RunNetworkToolAsync(string tool, string host, string[] args)
+    private RelayCommand HostTool(string fileName, params string[] args) => new(async _ =>
     {
+        var host = Host.Trim();
         if (!NetworkHelpers.IsValidHost(host))
         {
-            Status = LocalizationService.Instance["Err.InvalidInput"];
+            Status = LocalizationService.Instance["Err.InvalidHost"];
             return;
         }
 
-        if (tool == "ping")
-        {
-            Output = await _runner.RunCaptureAsync("ping", args);
-        }
-        else if (tool == "tracert")
-        {
-            Output = await _runner.RunCaptureAsync("tracert", args);
-        }
-        else if (tool == "nslookup")
-        {
-            Output = await _runner.RunCaptureAsync("nslookup", args);
-        }
-    }
+        await RunAsync(fileName, [.. args, host]);
+    });
 
-    private async Task RunSimpleCommandAsync(string command)
+    private async Task RunAsync(string fileName, string[] args)
     {
-        Output = await _runner.RunCmdAsync(command);
+        if (IsRunning)
+        {
+            return;
+        }
+
+        var loc = LocalizationService.Instance;
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        IsRunning = true;
+        Status = loc["Common.Working"];
+        Output = string.Empty;
+
+        try
+        {
+            var live = new LiveOutput(text => Output = text);
+            var result = await _runner.RunExecutableAsync(fileName, args, cts.Token, ToolTimeout, live.Progress);
+            live.Flush();
+            Status = result switch
+            {
+                { Cancelled: true } => loc["Err.OperationCancelled"],
+                { TimedOut: true } => loc["Err.Timeout"],
+                { ErrorMessage: { Length: > 0 } error } => error,
+                _ => $"{loc["Common.ExitCode"]}: {result.ExitCode}"
+            };
+        }
+        finally
+        {
+            _cts = null;
+            IsRunning = false;
+        }
     }
 
     private void CopyOutput()
@@ -140,10 +187,7 @@ public sealed class NetworkToolboxViewModel : ObservableObject
     {
         var loc = LocalizationService.Instance;
         var path = DialogService.SaveTextFile(
-            $"admintoolbox-network-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
-            Output,
-            loc["Out.SaveDialogTitle"]);
-
+            $"admintoolbox-network-{DateTime.Now:yyyyMMdd-HHmmss}.txt", Output, loc["Out.SaveDialogTitle"]);
         if (path != null)
         {
             Status = loc["Out.Saved"];
@@ -152,35 +196,29 @@ public sealed class NetworkToolboxViewModel : ObservableObject
 
     private async Task TestPortAsync()
     {
-        if (!NetworkHelpers.IsValidHost(Host))
+        var loc = LocalizationService.Instance;
+        var host = Host.Trim();
+        if (!NetworkHelpers.IsValidHost(host) || !NetworkHelpers.IsValidPort(Port, out var port))
         {
-            Result = LocalizationService.Instance["Err.InvalidInput"];
-            return;
-        }
-
-        if (!NetworkHelpers.IsValidPort(Port, out var port))
-        {
-            Result = LocalizationService.Instance["Err.InvalidInput"];
+            Result = loc["Err.InvalidInput"];
             return;
         }
 
         IsPortTesting = true;
+        Result = loc["Common.Working"];
         try
         {
-            var outcome = await PortTester.TestAsync(Host, port);
-            Result = outcome switch
+            Result = await PortTester.TestAsync(host, port) switch
             {
-                PortTestResult.Open => LocalizationService.Instance["Net.Open"],
-                PortTestResult.Closed => LocalizationService.Instance["Net.Closed"],
-                PortTestResult.TimedOut => LocalizationService.Instance["Net.Timeout"],
-                _ => LocalizationService.Instance["Net.Error"]
+                PortTestResult.Open => loc["Net.Open"],
+                PortTestResult.Closed => loc["Net.Closed"],
+                PortTestResult.TimedOut => loc["Net.Timeout"],
+                _ => loc["Net.Error"]
             };
         }
         finally
         {
             IsPortTesting = false;
         }
-
-        OnPropertyChanged(nameof(HasResult));
     }
 }

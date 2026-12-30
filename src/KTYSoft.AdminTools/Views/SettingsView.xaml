@@ -27,8 +27,7 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Language}" Value="tr">
-                                            <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </DataTrigger>
@@ -41,8 +40,7 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Language}" Value="en">
-                                            <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </DataTrigger>
@@ -65,8 +63,7 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Theme}" Value="Light">
-                                            <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </DataTrigger>
@@ -79,8 +76,7 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Theme}" Value="Dark">
-                                            <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                                             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </DataTrigger>

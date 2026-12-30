@@ -16,32 +16,33 @@ public sealed class ServiceItem
 /// </summary>
 public sealed class WindowsServiceService
 {
-    public static IEnumerable<ServiceItem> GetAll()
-    {
-        return ServiceController.GetServices()
-            .Select(s => new ServiceItem
-            {
-                Name = s.ServiceName,
-                DisplayName = s.DisplayName,
-                Status = s.Status.ToString(),
-                StartupType = GetStartupType(s)
-            })
-            .OrderBy(s => s.DisplayName);
-    }
+    private static readonly TimeSpan StatusTimeout = TimeSpan.FromSeconds(30);
 
-    public static ServiceItem? Get(string serviceName)
+    public static IReadOnlyList<ServiceItem> GetAll()
     {
-        var svc = ServiceController.GetServices().FirstOrDefault(s =>
-            string.Equals(s.ServiceName, serviceName, StringComparison.OrdinalIgnoreCase));
-        return svc == null
-            ? null
-            : new ServiceItem
+        var items = new List<ServiceItem>();
+        foreach (var service in ServiceController.GetServices())
+        {
+            using (service)
             {
-                Name = svc.ServiceName,
-                DisplayName = svc.DisplayName,
-                Status = svc.Status.ToString(),
-                StartupType = GetStartupType(svc)
-            };
+                try
+                {
+                    items.Add(new ServiceItem
+                    {
+                        Name = service.ServiceName,
+                        DisplayName = service.DisplayName,
+                        Status = service.Status.ToString(),
+                        StartupType = GetStartupType(service)
+                    });
+                }
+                catch (InvalidOperationException)
+                {
+                    // Servis listeleme sırasında kaldırıldı.
+                }
+            }
+        }
+
+        return items.OrderBy(s => s.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     private static string GetStartupType(ServiceController service)
@@ -56,43 +57,59 @@ public sealed class WindowsServiceService
         }
     }
 
-    public static string Start(string serviceName)
+    /// <remarks>Servis durumu değişene kadar bekler; UI thread'inden çağrılmamalıdır.</remarks>
+    public static void Start(string serviceName)
     {
-        using var svc = new ServiceController(serviceName);
-        if (svc.Status == ServiceControllerStatus.Running)
-        {
-            return "AlreadyRunning";
-        }
-
-        svc.Start();
-        svc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30));
-        return "Started";
+        using var service = new ServiceController(serviceName);
+        StartAndWait(service);
     }
 
-    public static string Stop(string serviceName)
+    /// <summary>Servisi, ona bağlı çalışan servislerle birlikte durdurur.</summary>
+    public static void Stop(string serviceName)
     {
-        using var svc = new ServiceController(serviceName);
-        if (svc.Status == ServiceControllerStatus.Stopped)
-        {
-            return "AlreadyStopped";
-        }
-
-        svc.Stop();
-        svc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
-        return "Stopped";
+        using var service = new ServiceController(serviceName);
+        StopAndWait(service);
     }
 
-    public static string Restart(string serviceName)
+    /// <summary>
+    /// Servisi yeniden başlatır. Durdurma sırasında kapanan bağlı servisler de geri açılır.
+    /// </summary>
+    public static void Restart(string serviceName)
     {
-        using var svc = new ServiceController(serviceName);
-        if (svc.Status == ServiceControllerStatus.Running)
+        using var service = new ServiceController(serviceName);
+        var dependents = service.DependentServices
+            .Where(d => d.Status == ServiceControllerStatus.Running)
+            .ToList();
+
+        StopAndWait(service);
+        StartAndWait(service);
+        foreach (var dependent in dependents)
         {
-            svc.Stop();
-            svc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+            using (dependent)
+            {
+                dependent.Refresh();
+                StartAndWait(dependent);
+            }
+        }
+    }
+
+    private static void StartAndWait(ServiceController service)
+    {
+        if (service.Status is not (ServiceControllerStatus.Running or ServiceControllerStatus.StartPending))
+        {
+            service.Start();
         }
 
-        svc.Start();
-        svc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30));
-        return "Restarted";
+        service.WaitForStatus(ServiceControllerStatus.Running, StatusTimeout);
+    }
+
+    private static void StopAndWait(ServiceController service)
+    {
+        if (service.Status is not (ServiceControllerStatus.Stopped or ServiceControllerStatus.StopPending))
+        {
+            service.Stop();
+        }
+
+        service.WaitForStatus(ServiceControllerStatus.Stopped, StatusTimeout);
     }
 }

@@ -11,7 +11,7 @@ public sealed class CommandRunnerTests
     [Fact]
     public async Task RunAsync_SimpleCmd_CapturesStdOutAndExitCode()
     {
-        var result = await _runner.RunAsync("echo merhaba", CommandShell.Cmd, requiresAdmin: false, arguments: null);
+        var result = await _runner.RunAsync("echo merhaba", CommandShell.Cmd, requiresAdmin: false);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("merhaba", result.StdOut);
@@ -22,7 +22,7 @@ public sealed class CommandRunnerTests
     [Fact]
     public async Task RunAsync_NonZeroExit_IsReported()
     {
-        var result = await _runner.RunAsync("exit 3", CommandShell.Cmd, requiresAdmin: false, arguments: null);
+        var result = await _runner.RunAsync("exit 3", CommandShell.Cmd, requiresAdmin: false);
 
         Assert.Equal(3, result.ExitCode);
     }
@@ -31,10 +31,10 @@ public sealed class CommandRunnerTests
     public async Task RunAsync_Progress_ReceivesLinesLive()
     {
         var lines = new List<string>();
-        var progress = new SynchronousProgress<string>(lines.Add);
+        var progress = new SynchronousProgress<OutputLine>(l => lines.Add(l.Text));
 
         var result = await _runner.RunAsync(
-            "echo satir1 && echo satir2", CommandShell.Cmd, requiresAdmin: false, arguments: null,
+            "echo satir1 && echo satir2", CommandShell.Cmd, requiresAdmin: false,
             progress: progress);
 
         Assert.Equal(0, result.ExitCode);
@@ -46,7 +46,7 @@ public sealed class CommandRunnerTests
     public async Task RunAsync_Timeout_KillsAndReportsTimedOut()
     {
         var result = await _runner.RunAsync(
-            "ping -n 30 127.0.0.1", CommandShell.Cmd, requiresAdmin: false, arguments: null,
+            "ping -n 30 127.0.0.1", CommandShell.Cmd, requiresAdmin: false,
             timeout: TimeSpan.FromMilliseconds(500));
 
         Assert.True(result.TimedOut);
@@ -57,10 +57,11 @@ public sealed class CommandRunnerTests
     {
         using var cts = new CancellationTokenSource(300);
         var result = await _runner.RunAsync(
-            "ping -n 30 127.0.0.1", CommandShell.Cmd, requiresAdmin: false, arguments: null,
+            "ping -n 30 127.0.0.1", CommandShell.Cmd, requiresAdmin: false,
             cancellationToken: cts.Token);
 
-        Assert.True(result.Cancelled || result.TimedOut);
+        Assert.True(result.Cancelled);
+        Assert.False(result.TimedOut);
     }
 
     [Fact]
@@ -72,23 +73,54 @@ public sealed class CommandRunnerTests
             return;
         }
 
-        var result = await _runner.RunAsync("echo asla", CommandShell.Cmd, requiresAdmin: true, arguments: null);
+        var result = await _runner.RunAsync("echo asla", CommandShell.Cmd, requiresAdmin: true);
 
         Assert.True(result.RequiresElevation);
         Assert.Equal(string.Empty, result.StdOut);
         Assert.NotEqual(0, result.ExitCode);
     }
 
-    [Theory]
-    [InlineData("a & b")]
-    [InlineData("a | b")]
-    [InlineData("a; b")]
-    [InlineData("$(x)")]
-    [InlineData("a`b")]
-    public async Task RunAsync_InjectionCharactersInArguments_AreRejected(string badArg)
+    [Fact]
+    public async Task RunAsync_Cmd_KeepsQuotesIntact()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _runner.RunAsync("echo", CommandShell.Cmd, requiresAdmin: false, arguments: new[] { badArg }));
+        var result = await _runner.RunAsync("echo \"a b\"", CommandShell.Cmd, requiresAdmin: false);
+
+        Assert.Equal("\"a b\"", result.StdOut);
+    }
+
+    [Theory]
+    [InlineData(CommandShell.Cmd, "echo çğıöşüÇĞİÖŞÜ")]
+    [InlineData(CommandShell.PowerShell, "Write-Output 'çğıöşüÇĞİÖŞÜ'")]
+    public async Task RunAsync_TurkishCharacters_AreNotCorrupted(CommandShell shell, string command)
+    {
+        // OEM kod sayfası bu harfleri içermeyen sistemlerde (ör. İngilizce CI) cmd çıktısı karşılaştırılamaz.
+        if (shell == CommandShell.Cmd && System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName != "tr")
+        {
+            return;
+        }
+
+        var result = await _runner.RunAsync(command, shell, requiresAdmin: false);
+
+        Assert.Equal("çğıöşüÇĞİÖŞÜ", result.StdOut);
+    }
+
+    [Fact]
+    public async Task RunAsync_InputWaitingTool_DoesNotHang()
+    {
+        var result = await _runner.RunAsync(
+            "set /p x=", CommandShell.Cmd, requiresAdmin: false, timeout: TimeSpan.FromSeconds(20));
+
+        Assert.False(result.TimedOut);
+    }
+
+    [Fact]
+    public async Task RunExecutableAsync_DoesNotInterpretShellCharacters()
+    {
+        var result = await _runner.RunExecutableAsync("cmd.exe", new[] { "/d", "/c", "exit", "4" });
+        var missing = await _runner.RunExecutableAsync("hostname & whoami", Array.Empty<string>());
+
+        Assert.Equal(4, result.ExitCode);
+        Assert.False(string.IsNullOrEmpty(missing.ErrorMessage));
     }
 
     /// <summary>Progress&lt;T&gt; SynchronizationContext'e bağlıdır; testte senkron sürüm kullanılır.</summary>

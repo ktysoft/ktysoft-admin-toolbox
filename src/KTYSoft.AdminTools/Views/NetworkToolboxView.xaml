@@ -17,6 +17,10 @@
                     <TextBlock Style="{StaticResource SectionSubtitle}" Text="{l10n:Loc Net.Title}"
                                Margin="0,2,0,0" />
 
+                    <!-- Ping, DNS, rota izleme ve port testi aynı sunucuyu kullanır. -->
+                    <TextBlock Text="{l10n:Loc Lib.Host}" Style="{StaticResource SectionSubtitle}" Margin="0,12,0,4" />
+                    <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+
                     <Button Content="{l10n:Loc Net.DnsStandart}" Command="{Binding RunIpConfigCommand}"
                             Margin="0,12,0,0" HorizontalContentAlignment="Left" />
                     <Button Content="{l10n:Loc Net.Ping}" Command="{Binding RunPingCommand}"
@@ -35,23 +39,17 @@
                             Margin="0,6,0,0" HorizontalContentAlignment="Left" />
                     <Button Content="{l10n:Loc Net.FlushDns}" Command="{Binding RunFlushDnsCommand}"
                             Margin="0,6,0,0" HorizontalContentAlignment="Left" />
-                    <Button Content="{l10n:Loc Net.DhcpInfo}" Command="{Binding RunDhcpCommand}"
-                            Margin="0,6,0,0" HorizontalContentAlignment="Left" />
 
                     <!-- Port testi -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="12">
                         <StackPanel>
                             <TextBlock Text="{l10n:Loc Net.PortTest}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource Brush.TextPrimary}" />
-                            <Grid Margin="0,8,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBox Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
-                                         Margin="8,0,0,0" />
-                            </Grid>
+                            <DockPanel Margin="0,8,0,0">
+                                <TextBlock Text="{l10n:Loc Net.Port}" Style="{StaticResource SectionSubtitle}"
+                                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
                             <Button Style="{StaticResource PrimaryButton}" Content="{l10n:Loc Net.Test}"
                                     Command="{Binding TestPortCommand}" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding Result}" FontWeight="Bold" FontSize="16"
@@ -74,6 +72,11 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Status}" Style="{StaticResource SectionSubtitle}"
                                VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ProgressBar Width="70" Height="4" IsIndeterminate="True" Margin="0,0,10,0"
+                                 Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{l10n:Loc Common.Cancel}" Command="{Binding CancelCommand}"
+                            Padding="10,5" FontSize="12" Margin="0,0,6,0"
+                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
                     <Button Content="{l10n:Loc Out.Copy}" Command="{Binding CopyOutputCommand}"
                             Padding="10,5" FontSize="12" Margin="0,0,6,0" />
                     <Button Content="{l10n:Loc Out.ExportTxt}" Command="{Binding ExportOutputCommand}"

@@ -10,11 +10,11 @@ public sealed class ProcessManagerViewModel : ObservableObject
 {
     public ProcessManagerViewModel()
     {
-        RefreshCommand = new RelayCommand(_ => RefreshProcesses());
-        KillCommand = new RelayCommand(item => Kill((ProcessInfoItem)item!));
-        OpenLocationCommand = new RelayCommand(item => OpenLocation((ProcessInfoItem)item!));
+        RefreshCommand = new RelayCommand(async _ => await RefreshAsync(), () => !IsLoading);
+        KillCommand = new RelayCommand(_ => Kill(), () => Selected != null);
+        OpenLocationCommand = new RelayCommand(_ => OpenLocation(), () => File.Exists(Selected?.Path));
 
-        RefreshProcesses();
+        _ = RefreshAsync();
     }
 
     public RelayCommand RefreshCommand { get; }
@@ -27,7 +27,14 @@ public sealed class ProcessManagerViewModel : ObservableObject
     public ProcessInfoItem? Selected
     {
         get => _selected;
-        set => SetProperty(ref _selected, value);
+        set
+        {
+            if (SetProperty(ref _selected, value))
+            {
+                KillCommand.RaiseCanExecuteChanged();
+                OpenLocationCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
 
     private string _statusText = string.Empty;
@@ -41,22 +48,37 @@ public sealed class ProcessManagerViewModel : ObservableObject
     public bool IsLoading
     {
         get => _isLoading;
-        private set => SetProperty(ref _isLoading, value);
+        private set
+        {
+            if (SetProperty(ref _isLoading, value))
+            {
+                RefreshCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
 
-    public void RefreshProcesses()
+    public async Task RefreshAsync()
     {
+        if (IsLoading)
+        {
+            return;
+        }
+
+        var loc = LocalizationService.Instance;
         IsLoading = true;
+        StatusText = loc["Common.Loading"];
         try
         {
-            var items = ProcessService.GetProcesses();
+            var items = await Task.Run(ProcessService.GetProcesses);
+            var selectedPid = Selected?.Pid;
             Processes.Clear();
             foreach (var p in items)
             {
                 Processes.Add(p);
             }
 
-            StatusText = $"{Processes.Count} işlem";
+            Selected = Processes.FirstOrDefault(p => p.Pid == selectedPid);
+            StatusText = string.Format(loc["Proc.Count"], Processes.Count);
         }
         catch (Exception ex)
         {
@@ -69,55 +91,56 @@ public sealed class ProcessManagerViewModel : ObservableObject
         }
     }
 
-    private void Kill(ProcessInfoItem item)
+    private void Kill()
     {
-        if (item == null)
+        if (Selected is not { } item)
         {
             return;
         }
 
+        var loc = LocalizationService.Instance;
         if (!DialogService.Confirm(
-                $"{LocalizationService.Instance["Proc.ConfirmKill"]}{Environment.NewLine}{item.Name} (PID {item.Pid})",
+                $"{loc["Proc.ConfirmKill"]}{Environment.NewLine}{item.Name} (PID {item.Pid})",
                 item.Name,
                 Core.Models.CommandRisk.Dangerous))
         {
             return;
         }
 
-        if (ProcessService.Kill(item.Pid))
+        var result = ProcessService.Kill(item.Pid, item.Name);
+        if (result is KillResult.Killed or KillResult.NotFound)
         {
             Processes.Remove(item);
-            StatusText = $"{item.Name} sonlandırıldı.";
         }
-        else
+
+        StatusText = result switch
         {
-            StatusText = $"{LocalizationService.Instance["Proc.ActionFailed"]} {item.Name}";
-        }
+            KillResult.Killed => string.Format(loc["Proc.Killed"], item.Name),
+            KillResult.NotFound => string.Format(loc["Proc.NotFound"], item.Name),
+            KillResult.Protected => string.Format(loc["Proc.Protected"], item.Name),
+            _ => $"{loc["Proc.ActionFailed"]} {item.Name}"
+        };
     }
 
-    private static void OpenLocation(ProcessInfoItem item)
+    private void OpenLocation()
     {
-        if (item == null || string.IsNullOrWhiteSpace(item.Path))
+        if (Selected is not { } item || !File.Exists(item.Path))
         {
             return;
         }
 
-        var dir = Path.GetDirectoryName(item.Path);
-        if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+        try
         {
-            try
+            Process.Start(new ProcessStartInfo
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{item.Path}\"",
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                App.Logger?.Warning($"İşlem konumu açılamadı: {item.Name} — {ex.Message}");
-            }
+                FileName = "explorer.exe",
+                Arguments = $"/select,\"{item.Path}\"",
+                UseShellExecute = true
+            })?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            App.Logger?.Warning($"İşlem konumu açılamadı: {item.Name} — {ex.Message}");
         }
     }
 }

@@ -6,7 +6,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="280" />
         </Grid.ColumnDefinitions>
 
         <Grid Grid.Column="0" Margin="0,0,14,0">
@@ -37,7 +37,7 @@
                               BorderThickness="1" BorderBrush="{DynamicResource Brush.Border}">
                         <ListView.View>
                             <GridView>
-                                <GridViewColumn Header="{l10n:Loc Usr.Username}" Width="170">
+                                <GridViewColumn Header="{l10n:Loc Usr.Username}" Width="160">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Username}" FontWeight="SemiBold" />
@@ -51,17 +51,29 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{l10n:Loc Usr.Description}" Width="220">
+                                <GridViewColumn Header="{l10n:Loc Usr.Description}" Width="200">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" FontSize="12" />
+                                            <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" FontSize="12"
+                                                       ToolTip="{Binding Description}" />
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
                                 <GridViewColumn Header="{l10n:Loc Usr.LastLogin}" Width="140">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding LastLogon}" FontSize="12" />
+                                            <TextBlock FontSize="12">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding LastLogon, StringFormat={}{0:dd.MM.yyyy HH:mm}}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding LastLogon}" Value="{x:Null}">
+                                                                <Setter Property="Text" Value="{l10n:Loc Usr.Never}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -99,7 +111,8 @@
                             <DataTemplate>
                                 <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="4"
                                         Margin="0,0,0,4" Padding="8,5">
-                                    <TextBlock Text="{Binding}" FontSize="12" />
+                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Brush.TextPrimary}" />
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
