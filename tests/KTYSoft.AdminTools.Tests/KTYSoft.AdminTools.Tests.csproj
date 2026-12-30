@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -16,9 +17,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="System.IO" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\KTYSoft.AdminTools\KTYSoft.AdminTools.csproj" />
     <ProjectReference Include="..\..\src\KTYSoft.AdminTools.Core\KTYSoft.AdminTools.Core.csproj" />
   </ItemGroup>
 

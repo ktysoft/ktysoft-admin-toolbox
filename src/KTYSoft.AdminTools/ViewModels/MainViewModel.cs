@@ -6,8 +6,13 @@ using KTYSoft.AdminTools.Infrastructure;
 
 namespace KTYSoft.AdminTools.ViewModels;
 
+/// <summary>Genel arama sonucu; <see cref="Open"/> ilgili sayfaya gider.</summary>
+public sealed record SearchResult(string Title, string Kind, Action Open);
+
 public sealed class MainViewModel : ObservableObject
 {
+    private const int MaxSearchResults = 12;
+
     private readonly Dictionary<string, object> _viewModels = new();
 
     public MainViewModel()
@@ -77,9 +82,8 @@ public sealed class MainViewModel : ObservableObject
         get => _selectedNav;
         set
         {
-            if (value != null && _selectedNav != value)
+            if (value != null && SetProperty(ref _selectedNav, value))
             {
-                _selectedNav = value;
                 SelectNavigation(value);
             }
         }
@@ -97,6 +101,85 @@ public sealed class MainViewModel : ObservableObject
     {
         get => _currentViewModel;
         private set => SetProperty(ref _currentViewModel, value);
+    }
+
+    private string _globalSearchText = string.Empty;
+    /// <summary>Genel arama (TASK-015): sayfa, komut, Windows aracı ve onarım işlemi arar.</summary>
+    public string GlobalSearchText
+    {
+        get => _globalSearchText;
+        set
+        {
+            if (SetProperty(ref _globalSearchText, value))
+            {
+                RefreshSearchResults();
+            }
+        }
+    }
+
+    public ObservableCollection<SearchResult> SearchResults { get; } = new();
+
+    public bool HasSearchText => !string.IsNullOrWhiteSpace(GlobalSearchText);
+    public bool HasNoSearchResults => HasSearchText && SearchResults.Count == 0;
+
+    public void OpenSearchResult(SearchResult result)
+    {
+        GlobalSearchText = string.Empty;
+        result.Open();
+    }
+
+    private void RefreshSearchResults()
+    {
+        SearchResults.Clear();
+        if (HasSearchText)
+        {
+            foreach (var result in FindResults(GlobalSearchText.Trim()).Take(MaxSearchResults))
+            {
+                SearchResults.Add(result);
+            }
+        }
+
+        OnPropertyChanged(nameof(HasSearchText));
+        OnPropertyChanged(nameof(HasNoSearchResults));
+    }
+
+    private IEnumerable<SearchResult> FindResults(string query)
+    {
+        var loc = LocalizationService.Instance;
+        bool Matches(params string[] texts) =>
+            texts.Any(t => t.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
+        foreach (var page in NavigationItems.Where(n => Matches(n.Title)))
+        {
+            yield return new SearchResult(page.Title, loc["Search.Page"], () => SelectedNav = page);
+        }
+
+        foreach (var tool in Page<WindowsToolsViewModel>().Items.Where(t => Matches(t.DisplayName, t.Command)))
+        {
+            yield return new SearchResult(tool.DisplayName, loc["Search.Tool"],
+                () => Navigate<WindowsToolsViewModel>().Open(tool));
+        }
+
+        foreach (var operation in Page<RepairCenterViewModel>().Operations
+                     .Where(o => Matches(o.DisplayName, o.DisplayDescription, o.Command)))
+        {
+            yield return new SearchResult(operation.DisplayName, loc["Search.Repair"],
+                () => Navigate<RepairCenterViewModel>().Selected = operation);
+        }
+
+        foreach (var command in App.Commands.Search(query))
+        {
+            yield return new SearchResult(new CommandItem(command, false).Name, loc["Common.Command"],
+                () => Navigate<CommandLibraryViewModel>().ShowCommand(command.Id));
+        }
+    }
+
+    private T Page<T>() => (T)GetOrCreate(typeof(T).Name);
+
+    private T Navigate<T>()
+    {
+        SelectedNav = NavigationItems.First(n => n.Target == typeof(T).Name);
+        return Page<T>();
     }
 
     private void SelectNavigation(NavItem item)
@@ -119,11 +202,6 @@ public sealed class MainViewModel : ObservableObject
         if (aboutItem != null)
         {
             SelectedNav = aboutItem;
-            // Zaten Hakkımızda sayfasındaysa SelectedNav değişmez; yine de gömülü siteyi aç.
-            if (CurrentViewModel is not AboutViewModel)
-            {
-                SelectNavigation(aboutItem);
-            }
         }
 
         if (CurrentViewModel is AboutViewModel aboutVm)

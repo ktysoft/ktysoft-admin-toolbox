@@ -1,11 +1,14 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Web.WebView2.Core;
 
 namespace KTYSoft.AdminTools.Views;
 
 public partial class AboutView : UserControl
 {
+    private static CoreWebView2Environment? _environment;
+
     private ViewModels.AboutViewModel? _vm;
 
     public AboutView()
@@ -52,8 +55,11 @@ public partial class AboutView : UserControl
     {
         try
         {
-            await Browser.EnsureCoreWebView2Async();
-            Browser.Source = uri;
+            // Varsayılan veri klasörü exe'nin yanıdır; Program Files altında yazılamaz.
+            _environment ??= await CoreWebView2Environment.CreateAsync(
+                userDataFolder: System.IO.Path.Combine(App.AppDataDirectory, "WebView2"));
+            await Browser.EnsureCoreWebView2Async(_environment);
+            Browser.CoreWebView2.Navigate(uri.AbsoluteUri);
         }
         catch (Exception ex)
         {

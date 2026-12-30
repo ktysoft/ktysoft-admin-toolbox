@@ -31,4 +31,12 @@
     <!-- Çıktı alanı her iki temada da koyu zeminlidir; metin açık renk olmalıdır. -->
     <SolidColorBrush x:Key="Brush.OutputText" Color="#D8DEE6" />
 
+
+    <!-- Çıktı alanı iki temada da koyudur; durum renkleri bu yüzden ortaktır. -->
+    <SolidColorBrush x:Key="Brush.OutputSuccess" Color="#3FB950" />
+    <SolidColorBrush x:Key="Brush.OutputWarning" Color="#D9A028" />
+    <SolidColorBrush x:Key="Brush.OutputError" Color="#F5706A" />
+    <SolidColorBrush x:Key="Brush.DangerSoft" Color="#FBE9E9" />
+    <!-- İki kaydırma çubuğunun kesiştiği köşe sistem rengini kullanır. -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#FFFFFF" />
 </ResourceDictionary>

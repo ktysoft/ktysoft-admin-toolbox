@@ -8,4 +8,6 @@ public partial class RepairCenterView : UserControl
     {
         InitializeComponent();
     }
+
+    private void OnOutputChanged(object sender, TextChangedEventArgs e) => ((TextBox)sender).ScrollToEnd();
 }

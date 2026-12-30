@@ -72,36 +72,27 @@
                     </ListView.View>
                 </ListView>
 
-                <!-- SMART detayları (seçili disk) -->
+                <TextBlock Text="{l10n:Loc Stor.RelNote}" Style="{StaticResource SectionSubtitle}" FontSize="12" Margin="0,8,0,0"
+                           Visibility="{Binding ShowReliabilityNote, Converter={StaticResource BoolToVis}}" />
+
+                <!-- Seçili diskin sürücü sayaçları -->
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0"
-                        Visibility="{Binding SelectedDisk.SmartAttributes, Converter={StaticResource NullToCollapsed}}">
+                        Visibility="{Binding SelectedDisk.Reliability.Count, Converter={StaticResource PositiveToVis}, FallbackValue=Collapsed}">
                     <StackPanel>
-                        <TextBlock Text="{l10n:Loc Stor.SmartTitle}" Style="{StaticResource SectionSubtitle}"
+                        <TextBlock Text="{l10n:Loc Stor.SmartTitle}" Style="{StaticResource SectionSubtitle}" Margin="0,0,0,6"
                                    FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.TextPrimary}" />
-                        <ItemsControl ItemsSource="{Binding SelectedDisk.SmartAttributes}">
+                        <ItemsControl ItemsSource="{Binding SelectedDisk.Reliability}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,2,0,0">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="200" />
-                                            <ColumnDefinition Width="70" />
-                                            <ColumnDefinition Width="70" />
-                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="240" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Key}" FontFamily="Consolas" FontSize="12"
+                                        <TextBlock Text="{Binding Key, Converter={StaticResource ReliabilityName}}" FontSize="12"
                                                    Foreground="{DynamicResource Brush.TextSecondary}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value.Current}" FontFamily="Consolas"
-                                                   FontSize="12" Foreground="{DynamicResource Brush.TextPrimary}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Value.Worst}" FontFamily="Consolas"
-                                                   FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Value.Threshold}" FontFamily="Consolas"
-                                                   FontSize="12" Foreground="{DynamicResource Brush.Warning}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Value.Raw}" FontFamily="Consolas"
-                                                   FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12"
+                                                   Foreground="{DynamicResource Brush.TextPrimary}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

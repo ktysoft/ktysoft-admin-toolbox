@@ -1,5 +1,5 @@
-using System.Diagnostics;
-using System.Management;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 
 namespace KTYSoft.AdminTools.Core.Users;
 
@@ -8,243 +8,156 @@ public sealed class LocalUserItem
     public string Username { get; init; } = string.Empty;
     public bool Enabled { get; init; }
     public string Description { get; init; } = string.Empty;
-    public string LastLogon { get; init; } = string.Empty;
+
+    /// <summary>Hesap hiç kullanılmadıysa null.</summary>
+    public DateTime? LastLogon { get; init; }
 }
 
 public sealed class LocalGroupItem
 {
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
-    public List<string> Members { get; set; } = new();
+    public IReadOnlyList<string> Members { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
-/// Yerel kullanıcı ve grup bilgilerini toplar (TASK-011).
-/// Değişiklikler ilk sürümde yapılmaz; yalnızca görüntüleme + ilgili araçlara erişim.
-/// WMI erişilemezse (yetki/Windows sürüm farkı) net.exe çıktısı yedek olarak kullanılır,
-/// böylece sayfa boş kalmak yerine veri gösterir.
+/// Yerel kullanıcı ve grup bilgilerini toplar (TASK-011). Yalnızca görüntüler.
+/// Windows ağ yönetim API'si kullanılır: net.exe çıktısını ayrıştırmak boşluklu
+/// adları ("NT AUTHORITY\INTERACTIVE") bölüyor ve Windows diline bağlı kalıyordu.
 /// </summary>
 public static class LocalUsersService
 {
-    private static readonly TimeSpan NetTimeout = TimeSpan.FromSeconds(5);
+    private const int MaxPreferredLength = -1;
+    private const int FilterNormalAccount = 2;
+    private const int AccountDisabledFlag = 0x0002;
 
-    public static IReadOnlyList<LocalUserItem> GetUsers()
+    public static IReadOnlyList<LocalUserItem> GetUsers() =>
+        Read<UserInfo2>((out IntPtr buffer, out int read) =>
+                NetUserEnum(null, 2, FilterNormalAccount, out buffer, MaxPreferredLength, out read, out _, IntPtr.Zero))
+            .Select(u => new LocalUserItem
+            {
+                Username = u.Name ?? string.Empty,
+                Enabled = (u.Flags & AccountDisabledFlag) == 0,
+                Description = u.Comment ?? string.Empty,
+                LastLogon = u.LastLogon == 0
+                    ? null
+                    : DateTimeOffset.FromUnixTimeSeconds(u.LastLogon).LocalDateTime
+            })
+            .OrderBy(u => u.Username, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    public static IReadOnlyList<LocalGroupItem> GetGroups() =>
+        Read<GroupInfo1>((out IntPtr buffer, out int read) =>
+                NetLocalGroupEnum(null, 1, out buffer, MaxPreferredLength, out read, out _, IntPtr.Zero))
+            .Select(g => new LocalGroupItem
+            {
+                Name = g.Name ?? string.Empty,
+                Description = g.Comment ?? string.Empty,
+                Members = GetMembers(g.Name ?? string.Empty)
+            })
+            .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    private static IReadOnlyList<string> GetMembers(string groupName)
     {
         try
         {
-            var items = GetUsersFromWmi();
-            if (items.Count > 0)
-            {
-                return items;
-            }
+            return Read<GroupMembersInfo3>((out IntPtr buffer, out int read) =>
+                    NetLocalGroupGetMembers(null, groupName, 3, out buffer, MaxPreferredLength, out read, out _, IntPtr.Zero))
+                .Select(m => m.DomainAndName ?? string.Empty)
+                .Where(n => n.Length > 0)
+                .ToList();
         }
-        catch
+        catch (Win32Exception)
         {
-            // WMI erişilemezse net.exe yedeğine düş.
+            // Tek bir grubun üyeleri okunamazsa liste yine gösterilir.
+            return Array.Empty<string>();
         }
-
-        return GetUsersFromNet();
     }
 
-    public static IReadOnlyList<LocalGroupItem> GetGroups()
+    private delegate int NetQuery(out IntPtr buffer, out int entriesRead);
+
+    private static List<T> Read<T>(NetQuery query) where T : struct
     {
-        IReadOnlyList<LocalGroupItem> groups;
+        var status = query(out var buffer, out var count);
         try
         {
-            groups = GetGroupsFromWmi();
-        }
-        catch
-        {
-            groups = GetGroupsFromNet();
-        }
-
-        if (groups.Count == 0)
-        {
-            groups = GetGroupsFromNet();
-        }
-
-        // Üye bilgileri grup başına ayrı sorgu ister; her grup kendi hatasını yutar,
-        // böylece tek bir grup sayfanın tamamını bozamaz.
-        foreach (var group in groups)
-        {
-            try
+            if (status != 0)
             {
-                group.Members = GetGroupMembers(group.Name);
+                throw new Win32Exception(status);
             }
-            catch
+
+            var size = Marshal.SizeOf<T>();
+            return Enumerable.Range(0, count)
+                .Select(i => Marshal.PtrToStructure<T>(buffer + i * size))
+                .ToList();
+        }
+        finally
+        {
+            if (buffer != IntPtr.Zero)
             {
-                group.Members = new List<string>();
+                _ = NetApiBufferFree(buffer);
             }
         }
-
-        return groups.OrderBy(g => g.Name).ToList();
     }
 
-    private static List<LocalUserItem> GetUsersFromWmi()
+    // USER_INFO_2
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct UserInfo2
     {
-        var items = new List<LocalUserItem>();
-        using var searcher = new ManagementObjectSearcher(
-            "SELECT Name, Disabled, Description FROM Win32_UserAccount WHERE LocalAccount=True");
-        foreach (var obj in searcher.Get())
-        {
-            using (obj)
-            {
-                items.Add(new LocalUserItem
-                {
-                    Username = obj["Name"]?.ToString() ?? "?",
-                    Enabled = obj["Disabled"] == null || !(bool)obj["Disabled"],
-                    Description = obj["Description"]?.ToString() ?? string.Empty,
-                    LastLogon = "N/A"
-                });
-            }
-        }
-
-        return items.OrderBy(u => u.Username).ToList();
+        public string? Name;
+        public IntPtr Password;
+        public uint PasswordAge;
+        public uint Privilege;
+        public string? HomeDir;
+        public string? Comment;
+        public uint Flags;
+        public string? ScriptPath;
+        public uint AuthFlags;
+        public string? FullName;
+        public string? UserComment;
+        public string? Parameters;
+        public string? Workstations;
+        public uint LastLogon;
+        public uint LastLogoff;
+        public uint AccountExpires;
+        public uint MaxStorage;
+        public uint UnitsPerWeek;
+        public IntPtr LogonHours;
+        public uint BadPasswordCount;
+        public uint LogonCount;
+        public string? LogonServer;
+        public uint CountryCode;
+        public uint CodePage;
     }
 
-    private static List<LocalUserItem> GetUsersFromNet()
+    // LOCALGROUP_INFO_1
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct GroupInfo1
     {
-        var items = new List<LocalUserItem>();
-        foreach (var name in RunNetAndParseNames("user"))
-        {
-            items.Add(new LocalUserItem
-            {
-                Username = name,
-                Enabled = true,
-                Description = string.Empty,
-                LastLogon = "N/A"
-            });
-        }
-
-        return items.OrderBy(u => u.Username).ToList();
+        public string? Name;
+        public string? Comment;
     }
 
-    private static List<LocalGroupItem> GetGroupsFromWmi()
+    // LOCALGROUP_MEMBERS_INFO_3
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct GroupMembersInfo3
     {
-        var items = new List<LocalGroupItem>();
-        using var searcher = new ManagementObjectSearcher(
-            "SELECT Name, Description FROM Win32_Group WHERE LocalAccount=True");
-        foreach (var obj in searcher.Get())
-        {
-            using (obj)
-            {
-                items.Add(new LocalGroupItem
-                {
-                    Name = obj["Name"]?.ToString() ?? "?",
-                    Description = obj["Description"]?.ToString() ?? string.Empty
-                });
-            }
-        }
-
-        return items;
+        public string? DomainAndName;
     }
 
-    private static List<LocalGroupItem> GetGroupsFromNet()
-    {
-        var items = new List<LocalGroupItem>();
-        foreach (var name in RunNetAndParseNames("localgroup"))
-        {
-            items.Add(new LocalGroupItem
-            {
-                Name = name,
-                Description = string.Empty
-            });
-        }
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int NetUserEnum(string? server, int level, int filter, out IntPtr buffer,
+        int maxLength, out int entriesRead, out int totalEntries, IntPtr resumeHandle);
 
-        return items;
-    }
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int NetLocalGroupEnum(string? server, int level, out IntPtr buffer,
+        int maxLength, out int entriesRead, out int totalEntries, IntPtr resumeHandle);
 
-    private static List<string> GetGroupMembers(string groupName)
-    {
-        if (string.IsNullOrWhiteSpace(groupName))
-        {
-            return new List<string>();
-        }
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int NetLocalGroupGetMembers(string? server, string group, int level, out IntPtr buffer,
+        int maxLength, out int entriesRead, out int totalEntries, IntPtr resumeHandle);
 
-        return RunNetAndParseNames($"localgroup \"{groupName}\"");
-    }
-
-    /// <summary>
-    /// net.exe çıktısındaki kesikli çizgi ayracından sonraki adları toplar.
-    /// net user / net localgroup / net localgroup "X" biçimlerinin tamamını kapsar:
-    /// adlar tek sütun ya da çok sütunlu olabilir, alt bilgi satırları atlanır.
-    /// </summary>
-    private static List<string> RunNetAndParseNames(string arguments)
-    {
-        var names = new List<string>();
-        var output = RunNet(arguments);
-        if (string.IsNullOrEmpty(output))
-        {
-            return names;
-        }
-
-        var lines = output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        var start = Array.FindIndex(lines, l => l.TrimStart().StartsWith("---", StringComparison.Ordinal));
-        if (start < 0)
-        {
-            return names;
-        }
-
-        for (var i = start + 1; i < lines.Length; i++)
-        {
-            var line = lines[i].Trim();
-            if (line.Length == 0
-                || line.StartsWith("---", StringComparison.Ordinal)
-                || IsFooterLine(line))
-            {
-                continue;
-            }
-
-            // Çok sütunlu listelerde satır başına birden fazla ad olabilir.
-            foreach (var token in line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var name = token.Trim();
-                if (!string.IsNullOrEmpty(name) && !IsFooterLine(name))
-                {
-                    names.Add(name);
-                }
-            }
-        }
-
-        return names;
-    }
-
-    private static bool IsFooterLine(string line) =>
-        line.StartsWith("The command", StringComparison.OrdinalIgnoreCase)
-        || line.Contains("completed successfully", StringComparison.OrdinalIgnoreCase)
-        || line.Contains("tamamland", StringComparison.OrdinalIgnoreCase);
-
-    private static string RunNet(string arguments)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = "net.exe",
-                Arguments = arguments,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            using var proc = Process.Start(psi);
-            if (proc == null)
-            {
-                return string.Empty;
-            }
-
-            var output = proc.StandardOutput.ReadToEnd();
-            if (!proc.WaitForExit(NetTimeout))
-            {
-                try { proc.Kill(entireProcessTree: true); } catch { }
-                return string.Empty;
-            }
-
-            return output;
-        }
-        catch
-        {
-            return string.Empty;
-        }
-    }
+    [DllImport("netapi32.dll")]
+    private static extern int NetApiBufferFree(IntPtr buffer);
 }

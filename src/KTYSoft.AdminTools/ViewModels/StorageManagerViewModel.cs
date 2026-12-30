@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using KTYSoft.AdminTools.Core.Storage;
 using KTYSoft.AdminTools.Infrastructure;
 
@@ -26,6 +25,9 @@ public sealed class StorageManagerViewModel : ObservableObject
         get => _selectedDisk;
         set => SetProperty(ref _selectedDisk, value);
     }
+
+    /// <summary>Sürücü sayaçları yalnızca yönetici yetkisiyle okunabilir.</summary>
+    public bool ShowReliabilityNote => !Core.SystemInformation.SystemInfoService.IsAdministrator();
 
     private bool _isBusy;
     public bool IsBusy
@@ -82,7 +84,7 @@ public sealed class StorageManagerViewModel : ObservableObject
             SelectedDisk = Disks.FirstOrDefault();
             StatusText = Disks.Count == 0 && Volumes.Count == 0
                 ? LocalizationService.Instance["Stor.NoData"]
-                : $"{Disks.Count} disk, {Volumes.Count} birim";
+                : string.Format(LocalizationService.Instance["Stor.Count"], Disks.Count, Volumes.Count);
         }
         catch (Exception ex)
         {
@@ -95,19 +97,13 @@ public sealed class StorageManagerViewModel : ObservableObject
         }
     }
 
-    private static void OpenDiskManagement()
+    private void OpenDiskManagement()
     {
-        try
+        var (ok, error) = Core.WindowsTools.WindowsToolsService.Launch("diskmgmt.msc");
+        if (!ok)
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "diskmgmt.msc",
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            App.Logger?.Warning($"Disk yönetimi açılamadı — {ex.Message}");
+            StatusText = error ?? LocalizationService.Instance["Err.ToolFailed"];
+            App.Logger?.Warning($"Disk yönetimi açılamadı — {error}");
         }
     }
 }

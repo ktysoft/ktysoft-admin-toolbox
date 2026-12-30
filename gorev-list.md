@@ -130,12 +130,12 @@ Bir görev tamamlandığında ilgili checkbox `[x]` yapılmalıdır.
 
 ## TASK-001 — Proje mimarisini analiz et
 
-* [ ] Mevcut proje yapısını analiz et.
-* [ ] Kullanılan .NET sürümünü belirle.
-* [ ] UI framework'ünü belirle.
-* [ ] Mevcut dependency'leri incele.
-* [ ] Mevcut mimariyi dokümante et.
-* [ ] Geliştirme için önerilen mimariyi belirle.
+* [x] Mevcut proje yapısını analiz et.
+* [x] Kullanılan .NET sürümünü belirle.
+* [x] UI framework'ünü belirle.
+* [x] Mevcut dependency'leri incele.
+* [x] Mevcut mimariyi dokümante et.
+* [x] Geliştirme için önerilen mimariyi belirle.
 
 AI mevcut proje varsa önce bunu yapmalıdır.
 

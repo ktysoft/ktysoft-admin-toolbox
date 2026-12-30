@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows;
 using KTYSoft.AdminTools.Core.WindowsTools;
 using KTYSoft.AdminTools.Infrastructure;
 
@@ -23,6 +22,7 @@ public sealed class WindowsToolsViewModel : ObservableObject
     {
         OpenCommand = new RelayCommand(item => Open((WindowsToolItem)item!));
         LocalizationService.Instance.PropertyChanged += (_, _) => RefreshTitles();
+        LoadItems();
     }
 
     public RelayCommand OpenCommand { get; }
@@ -43,7 +43,7 @@ public sealed class WindowsToolsViewModel : ObservableObject
         private set => SetProperty(ref _hasMessage, value);
     }
 
-    private void Open(WindowsToolItem item)
+    public void Open(WindowsToolItem item)
     {
         var (ok, error) = WindowsToolsService.Launch(item.Command);
         if (!ok)
@@ -67,13 +67,8 @@ public sealed class WindowsToolsViewModel : ObservableObject
         }
     }
 
-    public void Initialize()
+    private void LoadItems()
     {
-        if (Items.Count > 0)
-        {
-            return;
-        }
-
         (string Cmd, string Key, string Glyph, bool Admin)[] defs =
         {
             // Glyph kodları Segoe MDL2 Assets fontunda mevcut olmalıdır.
@@ -83,7 +78,7 @@ public sealed class WindowsToolsViewModel : ObservableObject
             ("eventvwr.msc", "Tools.Name.EventVwr", "\uE7BA", true),   // Warning
             ("services.msc", "Tools.Name.Services", "\uE950", true),   // Processing
             ("taskschd.msc", "Tools.Name.TaskSched", "\uE823", true),  // Recent
-            ("regedit.exe", "Tools.Name.RegEdit", "\uE943", false),    // Code
+            ("regedit.exe", "Tools.Name.RegEdit", "\uE943", true),    // Code
             ("secpol.msc", "Tools.Name.SecPol", "\uE72E", true),       // Lock
             ("gpedit.msc", "Tools.Name.GPed", "\uE8F1", true),         // Library
             ("msconfig", "Tools.Name.MsConfig", "\uE713", true),       // Settings

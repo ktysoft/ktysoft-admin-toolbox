@@ -9,7 +9,6 @@ public sealed class AppSettings
 {
     public string Language { get; set; } = "tr";
     public string Theme { get; set; } = "Light";
-    public int MaxHistory { get; set; } = 300;
 }
 
 /// <summary>

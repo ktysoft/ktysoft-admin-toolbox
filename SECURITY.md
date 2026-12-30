@@ -4,7 +4,8 @@
 
 | Sürüm | Destek durumu |
 | ----- | ------------- |
-| 0.1.x | Destekleniyor |
+| 0.2.x | Destekleniyor |
+| 0.1.x | Desteklenmiyor |
 
 Yalnızca en güncel release güvenlik düzeltmeleri alır.
 
@@ -21,7 +22,8 @@ duyuru, düzeltme yayımlanana kadar ertelenir.
 
 ## Güvenlik prensipleri
 
-- Kullanıcı girdisi **asla** doğrudan shell komutu olarak çalıştırılmaz.
+- Kullanıcı girdisi **asla** doğrudan shell komutu olarak çalıştırılmaz. Komuta girebilen
+  tek değer sunucu adıdır; yalnızca harf, rakam ve `. - _ :` kabul edilir.
 - Hazır komutlar `commands.json` whitelist mantığıyla yönetilir; parametreler
   validate edilir.
 - Admin gerektiren işlemler açıkça işaretlenir (`requiresAdmin`) ve uygulama

@@ -11,8 +11,11 @@ public sealed class DiskInfo
     public string BusType { get; init; } = string.Empty;
     public string Health { get; init; } = string.Empty;
 
-    /// <summary>SMART özellikleri (varsa). Anahtar: özellik adı, Değer: (Current, Worst, Threshold, Raw).</summary>
-    public Dictionary<string, (int Current, int Worst, int Threshold, string Raw)>? SmartAttributes { get; init; }
+    /// <summary>
+    /// Windows'un sürücüden okuduğu güvenilirlik sayaçları (SMART). Yönetici yetkisi ister;
+    /// okunamazsa boştur. Anahtar, MSFT_StorageReliabilityCounter özellik adıdır.
+    /// </summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Reliability { get; init; } = Array.Empty<KeyValuePair<string, string>>();
 }
 
 public sealed class VolumeInfo
@@ -36,8 +39,7 @@ public static class StorageService
         {
             using var searcher = new ManagementObjectSearcher(
                 "SELECT Index, Model, Size, InterfaceType, Status FROM Win32_DiskDrive");
-            var healthMap = GetPhysicalDiskHealth();
-            var smartMap = GetSmartAttributes();
+            var physicalDisks = GetPhysicalDisks();
 
             foreach (var obj in searcher.Get())
             {
@@ -46,6 +48,7 @@ public static class StorageService
                     var number = obj["Index"] != null && int.TryParse(obj["Index"].ToString(), out var parsedIndex)
                         ? parsedIndex : 0;
 
+                    physicalDisks.TryGetValue(number, out var physical);
                     var status = obj["Status"]?.ToString() ?? "Unknown";
 
                     result.Add(new DiskInfo
@@ -53,9 +56,9 @@ public static class StorageService
                         Number = number,
                         Model = obj["Model"]?.ToString() ?? "Unknown",
                         Capacity = obj["Size"] is ulong size ? (long)size : 0,
-                        BusType = obj["InterfaceType"]?.ToString() ?? "Unknown",
-                        Health = healthMap.TryGetValue(number, out var h) ? h : MapWin32Status(status),
-                        SmartAttributes = smartMap.TryGetValue(number, out var smart) ? smart : null
+                        BusType = physical?.BusType ?? obj["InterfaceType"]?.ToString() ?? "Unknown",
+                        Health = physical?.Health ?? NormalizeHealth(status),
+                        Reliability = physical?.Reliability ?? Array.Empty<KeyValuePair<string, string>>()
                     });
                 }
                 catch
@@ -150,38 +153,90 @@ public static class StorageService
         return result;
     }
 
-    private static Dictionary<int, string> GetPhysicalDiskHealth()
+    private sealed record PhysicalDisk(
+        string Health, string? BusType, IReadOnlyList<KeyValuePair<string, string>> Reliability);
+
+    private static readonly string[] ReliabilityProperties =
     {
-        var map = new Dictionary<int, string>();
+        "Temperature", "Wear", "PowerOnHours", "StartStopCycleCount",
+        "ReadErrorsTotal", "ReadErrorsUncorrected", "WriteErrorsTotal", "WriteErrorsUncorrected"
+    };
+
+    /// <summary>MSFT_PhysicalDisk kayıtları; anahtar disk numarasıdır (DeviceId).</summary>
+    private static Dictionary<int, PhysicalDisk> GetPhysicalDisks()
+    {
+        var map = new Dictionary<int, PhysicalDisk>();
         try
         {
-            var scope = new ManagementScope(@"root\Microsoft\Windows\Storage");
-            scope.Connect();
-            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DeviceNumber, HealthStatus FROM MSFT_PhysicalDisk"));
-            foreach (var obj in searcher.Get())
+            using var searcher = new ManagementObjectSearcher(
+                @"root\Microsoft\Windows\Storage", "SELECT * FROM MSFT_PhysicalDisk");
+            foreach (var item in searcher.Get())
             {
-                try
+                using var disk = (ManagementObject)item;
+                if (int.TryParse(disk["DeviceId"]?.ToString(), out var number))
                 {
-                    if (int.TryParse(obj["DeviceNumber"]?.ToString(), out var deviceNumber))
-                    {
-                        map[deviceNumber] = NormalizeHealth(obj["HealthStatus"]?.ToString());
-                    }
+                    map[number] = new PhysicalDisk(
+                        NormalizeHealth(disk["HealthStatus"]?.ToString()),
+                        MapBusType(disk["BusType"]),
+                        GetReliability(disk));
                 }
-                catch { /* ignore */ }
             }
         }
-        catch { /* Storage namespace'i erişilemezse sustur */ }
+        catch
+        {
+            // Depolama ad alanı yoksa Win32_DiskDrive bilgisi kullanılır.
+        }
 
         return map;
     }
 
+    private static List<KeyValuePair<string, string>> GetReliability(ManagementObject disk)
+    {
+        var values = new List<KeyValuePair<string, string>>();
+        try
+        {
+            foreach (var item in disk.GetRelated("MSFT_StorageReliabilityCounter"))
+            {
+                using (item)
+                {
+                    foreach (var name in ReliabilityProperties)
+                    {
+                        if (item[name]?.ToString() is { Length: > 0 } value)
+                        {
+                            values.Add(new(name, value));
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Yönetici yetkisi yoksa ya da sürücü desteklemiyorsa sayaçlar gösterilmez.
+        }
+
+        return values;
+    }
+
+    private static string? MapBusType(object? value) => Convert.ToInt32(value ?? 0) switch
+    {
+        1 => "SCSI",
+        3 => "ATA",
+        7 => "USB",
+        8 => "RAID",
+        9 => "iSCSI",
+        10 => "SAS",
+        11 => "SATA",
+        12 => "SD",
+        13 => "MMC",
+        15 => "Virtual",
+        17 => "NVMe",
+        _ => null
+    };
+
     /// <summary>
     /// Sağlık durumunu UI dönüştürücünün (DiskHealthToTextConverter) tanıdığı
-    /// kanonik jetonlara indirger: Healthy / Warning / Error / Degraded /
-    /// Pred Fail / Unhealthy / Unknown. Yerelleştirme UI katmanında yapılır.
+    /// kanonik jetonlara indirger. Yerelleştirme UI katmanında yapılır.
     /// </summary>
-    private static string MapWin32Status(string status) => NormalizeHealth(status);
-
     private static string NormalizeHealth(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -200,60 +255,5 @@ public static class StorageService
             "2" or "Unhealthy" => "Unhealthy",
             _ => "Unknown"
         };
-    }
-
-    /// <summary>
-    /// SMART özelliklerini Win32_DiskDrive üzerinden okur (admin gerektirmeyebilir).
-    /// </summary>
-    private static Dictionary<int, Dictionary<string, (int Current, int Worst, int Threshold, string Raw)>> GetSmartAttributes()
-    {
-        var map = new Dictionary<int, Dictionary<string, (int, int, int, string)>>();
-        try
-        {
-            var scope = new ManagementScope(@"root\Microsoft\Windows\Storage");
-            scope.Connect();
-            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DeviceNumber, SerialNumber FROM MSFT_PhysicalDisk"));
-            foreach (var disk in searcher.Get())
-            {
-                try
-                {
-                    if (int.TryParse(disk["DeviceNumber"]?.ToString(), out var deviceNumber))
-                    {
-                        var smartDict = new Dictionary<string, (int, int, int, string)>();
-                        try
-                        {
-                            using var attrSearcher = new ManagementObjectSearcher(scope,
-                                new ObjectQuery($"SELECT * FROM MSFT_PhysicalDiskAttribute WHERE DeviceNumber={deviceNumber}"));
-                            foreach (var attr in attrSearcher.Get())
-                            {
-                                try
-                                {
-                                    var name = attr["AttributeName"]?.ToString() ?? $"Attr{attr["AttributeId"]}";
-                                    var current = attr["CurrentValue"] != null && int.TryParse(attr["CurrentValue"].ToString(), out var cur)
-                                        ? cur : 0;
-                                    var worst = attr["WorstValue"] != null && int.TryParse(attr["WorstValue"].ToString(), out var worstVal)
-                                        ? worstVal : 0;
-                                    var threshold = attr["ThresholdValue"] != null && int.TryParse(attr["ThresholdValue"].ToString(), out var thr)
-                                        ? thr : 0;
-                                    var raw = attr["RawValue"]?.ToString() ?? "0";
-                                    smartDict[name] = (current, worst, threshold, raw);
-                                }
-                                catch { /* attr okunamadı */ }
-                            }
-                        }
-                        catch { /* SMART sorgulanamadı */ }
-
-                        if (smartDict.Count > 0)
-                        {
-                            map[deviceNumber] = smartDict;
-                        }
-                    }
-                }
-                catch { /* disk işlenemedi */ }
-            }
-        }
-        catch { /* Storage namespace'i erişilemezse sustur */ }
-
-        return map;
     }
 }

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -15,7 +15,9 @@ public sealed class SystemInfoService
     /// Dashboard için sistem özetini toplar. Hiçbir kullanıcı verisi dışarı gönderilmez.
     /// Sistemin yüklenmemesi için değerler tek seferde okunur.
     /// </summary>
-    public Task<DashboardInfo> GetDashboardInfoAsync()
+    public Task<DashboardInfo> GetDashboardInfoAsync() => Task.Run(GetDashboardInfo);
+
+    private static DashboardInfo GetDashboardInfo()
     {
         var info = new DashboardInfo();
 
@@ -35,6 +37,7 @@ public sealed class SystemInfoService
                 var build = os.GetValue("CurrentBuildNumber")?.ToString();
                 var ubr = os.GetValue("UBR")?.ToString();
 
+                product = FixProductName(product, build);
                 info.WindowsVersion = string.IsNullOrEmpty(display)
                     ? product ?? "Unknown"
                     : $"{product} ({display})";
@@ -55,19 +58,19 @@ public sealed class SystemInfoService
 
         try
         {
-            var total = GetTotalPhysicalMemory();
-            info.Ram = $"{total / 1024 / 1024} GB";
+            info.Ram = FormatBytes(GetTotalPhysicalMemory());
         }
         catch { }
 
-        try { info.Uptime = GetUptime(); } catch { }
+        try { info.Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64); } catch { }
         try
         {
             var masks = NetworkInterface.GetAllNetworkInterfaces()
                 .Where(n => n.OperationalStatus == OperationalStatus.Up &&
                             n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                             n.NetworkInterfaceType != NetworkInterfaceType.Tunnel);
-            var active = masks.FirstOrDefault();
+            // Ağ geçidi olan bağdaştırıcı gerçek bağlantıdır; sanal olanlar geride kalır.
+            var active = masks.OrderByDescending(n => n.GetIPProperties().GatewayAddresses.Count > 0).FirstOrDefault();
             if (active != null)
             {
                 var props = active.GetIPProperties();
@@ -97,7 +100,7 @@ public sealed class SystemInfoService
         try { info.FirewallStatus = GetFirewallStatus(); } catch { }
         try { info.DefenderStatus = GetDefenderStatus(); } catch { }
 
-        return Task.FromResult(info);
+        return info;
     }
 
     public static bool IsAdministrator()
@@ -114,42 +117,52 @@ public sealed class SystemInfoService
         }
     }
 
+    /// <summary>
+    /// ProductName kayıt değeri Windows 11'de de "Windows 10" yazar; ayrım build numarasıyla yapılır.
+    /// </summary>
+    internal static string? FixProductName(string? product, string? build)
+    {
+        const int firstWindows11Build = 22000;
+        return int.TryParse(build, out var number) && number >= firstWindows11Build
+            ? product?.Replace("Windows 10", "Windows 11")
+            : product;
+    }
+
+    /// <summary>
+    /// Ekran başındaki kullanıcı. Uygulama başka bir yönetici hesabıyla yükseltildiyse
+    /// Environment.UserName o hesabı verir; bu yüzden önce konsol oturumuna bakılır.
+    /// </summary>
     private static string GetActiveUser()
     {
         try
         {
-            var session = System.Diagnostics.Process.GetProcessesByName("explorer")
-                .FirstOrDefault();
-            return session != null
-                ? session.StartInfo.UserName ?? Environment.UserName
-                : Environment.UserName;
+            using var searcher = new ManagementObjectSearcher("SELECT UserName FROM Win32_ComputerSystem");
+            foreach (var item in searcher.Get())
+            {
+                using (item)
+                {
+                    if (item["UserName"]?.ToString() is { Length: > 0 } name)
+                    {
+                        return name[(name.LastIndexOf('\\') + 1)..];
+                    }
+                }
+            }
         }
         catch
         {
-            return Environment.UserName;
+            // WMI yoksa süreç kullanıcısı gösterilir.
         }
+
+        return Environment.UserName;
     }
 
-    private static ulong GetTotalPhysicalMemory()
-    {
-        try
-        {
-            var bytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
-            return bytes > 0 ? (ulong)bytes : 0;
-        }
-        catch
-        {
-            return 0;
-        }
-    }
+    private static double GetTotalPhysicalMemory() =>
+        GetPhysicallyInstalledSystemMemory(out var kilobytes)
+            ? kilobytes * 1024d
+            : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
 
-    private static string GetUptime()
-    {
-        var ts = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        return ts.Days > 0
-            ? $"{ts.Days} d {ts.Hours} h {ts.Minutes} m"
-            : $"{ts.Hours} h {ts.Minutes} m";
-    }
+    [DllImport("kernel32.dll")]
+    private static extern bool GetPhysicallyInstalledSystemMemory(out long totalKilobytes);
 
     private static string GetDiskUsageSummary()
     {
@@ -172,54 +185,56 @@ public sealed class SystemInfoService
 
         var used = total - free;
         var pct = (int)(used * 100 / total);
-        return $"{pct}% used ({FormatBytes(used)} / {FormatBytes(total)})";
+        return $"%{pct} ({FormatBytes(used)} / {FormatBytes(total)})";
     }
 
-    private static string GetFirewallStatus()
+    /// <summary>
+    /// Güvenlik duvarının etki alanı, özel ve ortak profillerini okur.
+    /// netsh çıktısı Windows diline göre değiştiği için ayrıştırılmaz.
+    /// </summary>
+    private static ProtectionStatus GetFirewallStatus()
     {
+        var type = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
+        if (type == null || Activator.CreateInstance(type) is not { } policy)
+        {
+            return ProtectionStatus.Unknown;
+        }
+
         try
         {
-            using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "netsh",
-                Arguments = "advfirewall show allprofiles state",
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            });
-            if (proc == null)
-            {
-                return "Unknown";
-            }
+            int[] profiles = { 1, 2, 4 }; // NET_FW_PROFILE_TYPE2: Domain, Private, Public
+            var enabled = profiles.Count(profile => type.InvokeMember(
+                "FirewallEnabled", System.Reflection.BindingFlags.GetProperty, null, policy,
+                new object[] { profile }) is true);
 
-            var output = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit(5000);
-            return output.Contains("ON", StringComparison.OrdinalIgnoreCase)
-                ? "Enabled"
-                : output.Contains("OFF", StringComparison.OrdinalIgnoreCase) ? "Disabled" : "Unknown";
+            return enabled == profiles.Length ? ProtectionStatus.Enabled
+                : enabled == 0 ? ProtectionStatus.Disabled
+                : ProtectionStatus.Partial;
         }
-        catch
+        finally
         {
-            return "Unknown";
+            Marshal.FinalReleaseComObject(policy);
         }
     }
 
-    private static string GetDefenderStatus()
+    private static ProtectionStatus GetDefenderStatus()
     {
-        try
+        using var searcher = new ManagementObjectSearcher(
+            @"root\Microsoft\Windows\Defender",
+            "SELECT AntivirusEnabled, RealTimeProtectionEnabled FROM MSFT_MpComputerStatus");
+        foreach (var item in searcher.Get())
         {
-            using var subKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender");
-            if (subKey == null)
+            using (item)
             {
-                return "Unknown";
+                var antivirus = item["AntivirusEnabled"] is true;
+                var realTime = item["RealTimeProtectionEnabled"] is true;
+                return antivirus && realTime ? ProtectionStatus.Enabled
+                    : antivirus ? ProtectionStatus.Partial
+                    : ProtectionStatus.Disabled;
             }
+        }
 
-            return subKey.GetValue("DisableAntiSpyware") is int v && v == 1 ? "Disabled" : "Enabled";
-        }
-        catch
-        {
-            return "Unknown";
-        }
+        return ProtectionStatus.Unknown;
     }
 
     internal static string FormatBytes(double bytes)

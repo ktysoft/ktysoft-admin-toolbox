@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using KTYSoft.AdminTools.Infrastructure;
@@ -21,7 +21,7 @@ public partial class App : Application
 
     public static CommandLibrary Commands { get; } = new();
 
-    public static UserStateService UserState { get; private set; } = null!;
+    public static UserStateService UserState { get; internal set; } = null!;
 
     public static SettingsService SettingsService { get; private set; } = null!;
 
@@ -30,6 +30,11 @@ public partial class App : Application
         base.OnStartup(e);
 
         SubscribeToGlobalExceptions();
+
+        // WPF bağlamaları varsayılan olarak en-US biçimi kullanır; sayılar Windows bölge ayarıyla gösterilir.
+        FrameworkElement.LanguageProperty.OverrideMetadata(
+            typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)));
 
         if (!Directory.Exists(DataDirectory))
         {

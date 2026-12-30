@@ -1,4 +1,4 @@
-﻿<Application x:Class="KTYSoft.AdminTools.App"
+<Application x:Class="KTYSoft.AdminTools.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:KTYSoft.AdminTools.ViewModels"
@@ -27,6 +27,9 @@
             <conv:FavToTextConverter x:Key="FavToText" />
             <conv:StringEqualsToBrushConverter x:Key="ServiceStatusBrush" />
             <conv:ServiceStatusToTextConverter x:Key="ServiceStatusToText" />
+            <conv:PositiveToVisibilityConverter x:Key="PositiveToVis" />
+            <conv:StartupTypeToTextConverter x:Key="StartupTypeToText" />
+            <conv:ReliabilityNameConverter x:Key="ReliabilityName" />
             <conv:DiskHealthToTextConverter x:Key="DiskHealthToText" />
             <conv:StringEqualsToBrushConverter x:Key="StatusEqualsBrush" />
             <conv:SizeToTextConverter x:Key="SizeToText" />

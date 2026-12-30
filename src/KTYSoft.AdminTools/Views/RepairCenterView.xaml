@@ -41,6 +41,22 @@
                                            Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding Command}" FontFamily="Consolas" FontSize="11"
                                            Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" />
+                                <WrapPanel Margin="0,5,0,0">
+                                    <Border Style="{StaticResource TagBadge}" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding Risk, Converter={StaticResource RiskToText}}" FontSize="11"
+                                                   Foreground="{Binding Risk, Converter={StaticResource RiskToBrush}}" />
+                                    </Border>
+                                    <Border Style="{StaticResource TagBadge}" Margin="0,0,6,0"
+                                            Visibility="{Binding RequiresAdmin, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{l10n:Loc Common.RequiresAdmin}" FontSize="11"
+                                                   Foreground="{DynamicResource Brush.Warning}" />
+                                    </Border>
+                                    <Border Style="{StaticResource TagBadge}"
+                                            Visibility="{Binding RequiresRestart, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{l10n:Loc Common.RequiresRestart}" FontSize="11"
+                                                   Foreground="{DynamicResource Brush.Warning}" />
+                                    </Border>
+                                </WrapPanel>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -74,7 +90,7 @@
                            Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
 
-            <TextBox Grid.Row="1" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" Margin="0,10,0,0"
+            <TextBox Grid.Row="1" Text="{Binding Output, Mode=OneWay}" TextChanged="OnOutputChanged" IsReadOnly="True" Margin="0,10,0,0"
                      FontFamily="Consolas" FontSize="12"
                      Background="{DynamicResource Brush.OutputBg}"
                      Foreground="{DynamicResource Brush.OutputText}"

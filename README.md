@@ -8,13 +8,14 @@ Sık kullanılan CMD ve PowerShell komutlarını, Windows yönetim araçlarını
 
 - **Dashboard** — bilgisayar adı, Windows sürümü, CPU, RAM, uptime, IP/MAC, disk özeti, firewall/Defender durumu, yönetici yetkisi
 - **Windows Tools** — `compmgmt.msc`, `devmgmt.msc`, `diskmgmt.msc`, `eventvwr.msc`, `services.msc` dahil 14 yönetim aracına hızlı erişim
-- **Command Library** — JSON tabanlı merkezi komut kütüphanesi (CMD + PowerShell), arama, favoriler, geçmiş, güvenli çalıştırma (timeout, cancellation, stdout/stderr/exit code)
+- **Genel arama** — sayfa, komut, Windows aracı ve onarım işlemlerinde tek kutudan arama (`Ctrl+F`)
+- **Command Library** — JSON tabanlı merkezi komut kütüphanesi (CMD + PowerShell, Türkçe/İngilizce açıklama), arama, favoriler, geçmiş, güvenli çalıştırma (timeout, cancellation, stdout/stderr/exit code)
 - **Network Toolbox** — IP yapılandırması, ping, DNS lookup, traceroute, TCP port testi, ARP/route tabloları
-- **Service / Process Manager** — servis başlat/durdur/yeniden başlat, process listesi ve sonlandırma (onaylı)
-- **Storage Manager** — disk/volume bilgileri, Disk Management kısayolu
+- **Service / Process Manager** — servis başlat/durdur/yeniden başlat, process listesi (işlemci, bellek, kullanıcı) ve sonlandırma (onaylı; kritik Windows süreçleri korunur)
+- **Storage Manager** — disk/volume bilgileri, disk sağlığı ve sürücü sayaçları (yönetici olarak), Disk Management kısayolu
 - **Users & Groups** — yerel kullanıcı/grup görüntüleme
 - **Repair Center** — SFC, DISM (Check/Scan/RestoreHealth), CHKDSK tarama, network reset (risk ve admin bilgisiyle)
-- **Environment Variables** — kullanıcı/sistem değişkenleri, PATH görüntüleme
+- **Environment Variables** — kullanıcı/sistem değişkenleri, PATH görüntüleme ve kopyalama; token/parola adlı değerler maskeli
 - **Hakkımızda** — sürüm bilgisi ve gömülü tarayıcıda açılan `ktysoft.com.tr` bağlantısı
 - **Ayarlar** — Türkçe/İngilizce dil, açık/koyu tema
 
@@ -29,13 +30,15 @@ Sık kullanılan CMD ve PowerShell komutlarını, Windows yönetim araçlarını
 
 GitHub `Releases` sayfasından indirin:
 
-- **Önerilen:** `KtySoft.AdminToolbox-0.1.0-win-x64-Setup.exe` kurulum sihirbazını
+- **Önerilen:** `KtySoft.AdminToolbox-0.2.0-win-x64-Setup.exe` kurulum sihirbazını
   çalıştırın (Başlat menüsü/Masaüstü kısayolları ve kaldırma kaydı oluşturur).
-- **Alternatif:** `KtySoft.AdminToolbox-v0.1.0-win-x64.zip` dosyasını bir klasöre
+- **Alternatif:** `KtySoft.AdminToolbox-v0.2.0-win-x64.zip` dosyasını bir klasöre
   çıkarıp `KTYSoft.AdminTools.exe` dosyasını çalıştırın.
+- **Tek dosya:** `KtySoft.AdminToolbox-v0.2.0-win-x64-Portable.exe` kurulum ve .NET
+  gerektirmez; indirip doğrudan çalıştırın.
 
 Gereksinim: Windows 10/11 (x64) + [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-(framework-dependent paket; runtime kurulu olmalıdır — kurulum sihirbazı yoksa sizi yönlendirir).
+(kurulum ve zip için; runtime kurulu olmalıdır — kurulum sihirbazı yoksa sizi yönlendirir).
 
 Kaynaktan derleyip çalıştırmak da mümkündür (aşağıya bakın).
 
@@ -67,11 +70,11 @@ Gereksinim: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 src/
 ├── KTYSoft.AdminTools.Core/   # CommandExecution, SystemInformation, Networking,
 │                              # Storage, Services, Users, Diagnostics, Repair,
-│                              # Security, Settings, Logging, Data (commands.json)
+│                              # Settings, WindowsTools, Logging, Data (commands.json)
 ├── KTYSoft.AdminTools/        # WPF: Views, ViewModels, Infrastructure,
 │                              # Resources (temalar, dil, ikon)
 tests/
-└── KTYSoft.AdminTools.Tests/  # Unit + XAML kaynak denetim testleri
+└── KTYSoft.AdminTools.Tests/  # Unit, ViewModel ve XAML kaynak denetim testleri
 ```
 
 ## Security
@@ -79,8 +82,8 @@ tests/
 Bu uygulama yönetici yetkisiyle komut çalıştırabildiği için güvenlik önceliklidir:
 ayrıntılar için [`SECURITY.md`](SECURITY.md) dosyasına bakın.
 
-Özet: hazır komutlar whitelist mantığıyla yönetilir, kullanıcı girdisi doğrudan
-shell'e verilmez, tehlikeli işlemler onay ister, telemetri/analytics yoktur,
+Özet: hazır komutlar whitelist mantığıyla yönetilir, kullanıcı girdisi olarak
+yalnızca sıkı doğrulanan sunucu adı komuta girebilir, tehlikeli işlemler onay ister, telemetri/analytics yoktur,
 uygulama çevrimdışı çalışır.
 
 ## Contributing

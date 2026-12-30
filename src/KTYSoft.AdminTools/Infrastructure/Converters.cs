@@ -191,9 +191,9 @@ public sealed class OutputKindToBrushConverter : IValueConverter
         var app = Application.Current;
         var brush = value switch
         {
-            OutputKind.Success => app.TryFindResource("Brush.Success"),
-            OutputKind.Warning => app.TryFindResource("Brush.Warning"),
-            OutputKind.Error => app.TryFindResource("Brush.Error"),
+            OutputKind.Success => app.TryFindResource("Brush.OutputSuccess"),
+            OutputKind.Warning => app.TryFindResource("Brush.OutputWarning"),
+            OutputKind.Error => app.TryFindResource("Brush.OutputError"),
             _ => app.TryFindResource("Brush.OutputText")
         };
         return brush ?? Brushes.Gray;
@@ -263,6 +263,40 @@ public sealed class DiskHealthToTextConverter : IValueConverter
         };
         return Infrastructure.LocalizationService.Instance[key];
     }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>
+/// Servis başlatma türünü (ServiceStartMode) yerelleştirir.
+/// </summary>
+public sealed class StartupTypeToTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value is "Automatic" or "Manual" or "Disabled" or "Boot" or "System"
+            ? LocalizationService.Instance[$"Svc.Startup.{value}"]
+            : LocalizationService.Instance["Common.Unknown"];
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>Sürücü güvenilirlik sayacının adını yerelleştirir.</summary>
+public sealed class ReliabilityNameConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => LocalizationService.Instance[$"Stor.Rel.{value}"];
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>Sayı sıfırdan büyükse görünür (boş metin ve listeleri gizlemek için).</summary>
+public sealed class PositiveToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value is > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();

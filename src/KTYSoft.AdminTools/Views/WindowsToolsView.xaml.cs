@@ -8,12 +8,4 @@ public partial class WindowsToolsView : UserControl
     {
         InitializeComponent();
     }
-
-    private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
-    {
-        if (DataContext is ViewModels.WindowsToolsViewModel vm)
-        {
-            vm.Initialize();
-        }
-    }
 }

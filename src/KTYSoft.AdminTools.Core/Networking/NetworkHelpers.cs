@@ -1,6 +1,3 @@
-using System.Diagnostics;
-using System.Net.NetworkInformation;
-
 namespace KTYSoft.AdminTools.Core.Networking;
 
 /// <summary>
@@ -9,35 +6,18 @@ namespace KTYSoft.AdminTools.Core.Networking;
 /// </summary>
 public static class NetworkHelpers
 {
-    /// <summary>
-    /// Host veya IP girişini doğrular. Kabuk enjeksiyon karakterlerini engeller.
-    /// </summary>
-    public static bool IsValidHost(string host)
-    {
-        if (string.IsNullOrWhiteSpace(host))
-        {
-            return false;
-        }
+    private const int MaxHostLength = 253;
 
-        var forbidden = new[] { '&', '|', ';', '<', '>', '(', ')', '`', '"', '\'', ' ', '\r', '\n', '\t' };
-        return host.IndexOfAny(forbidden) < 0 && host.Length <= 253;
-    }
+    /// <summary>
+    /// Host veya IP girişini doğrular. Yalnızca harf, rakam ve . - _ : kabul edilir;
+    /// "-t" ya da "/?" gibi değerler araca parametre olarak geçemez.
+    /// </summary>
+    public static bool IsValidHost(string? host) =>
+        !string.IsNullOrEmpty(host)
+        && host.Length <= MaxHostLength
+        && (char.IsLetterOrDigit(host[0]) || host[0] == ':')
+        && host.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or ':');
 
     public static bool IsValidPort(string text, out int port)
         => int.TryParse(text, out port) && port is >= 1 and <= 65535;
-
-    public static void OpenLocation(string directory)
-    {
-        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
-        {
-            return;
-        }
-
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            Arguments = $"\"{directory}\"",
-            UseShellExecute = true
-        });
-    }
 }

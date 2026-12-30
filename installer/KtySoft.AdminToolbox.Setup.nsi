@@ -1,12 +1,13 @@
-; KtySoft Admin Toolbox — NSIS kurulum scripti
+﻿; KtySoft Admin Toolbox — NSIS kurulum scripti
 ; Kullanim:
 ;   dotnet publish src\KTYSoft.AdminTools\KTYSoft.AdminTools.csproj -c Release -r win-x64 --self-contained false -o "installer\app"
+;   mkdir installer\output
 ;   makensis installer\KtySoft.AdminToolbox.Setup.nsi
-; Cikti: installer\output\KtySoft.AdminToolbox-0.1.0-win-x64-Setup.exe
+; Cikti: installer\output\KtySoft.AdminToolbox-0.2.0-win-x64-Setup.exe
 
 !define APP_NAME "KtySoft Admin Toolbox"
 !define APP_EXE "KTYSoft.AdminTools.exe"
-!define APP_VERSION "0.1.0"
+!define APP_VERSION "0.2.0"
 !define APP_PUBLISHER "KTYSoft"
 !define APP_URL "https://ktysoft.com.tr"
 !define APP_ID "KtySoftAdminToolbox"
@@ -15,6 +16,7 @@
 !include "MUI2.nsh"
 !include "x64.nsh"
 
+Unicode true
 Name "${APP_NAME} ${APP_VERSION}"
 OutFile "output\KtySoft.AdminToolbox-${APP_VERSION}-win-x64-Setup.exe"
 InstallDir "$PROGRAMFILES64\KTYSoft\Admin Toolbox"
@@ -34,9 +36,10 @@ VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 !define MUI_ABORTWARNING
 !define MUI_ICON "..\src\KTYSoft.AdminTools\Resources\Icons\app.ico"
 !define MUI_UNICON "..\src\KTYSoft.AdminTools\Resources\Icons\app.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "KtySoft Admin Toolbox'u calistir"
-!define MUI_FINISHPAGE_LINK "ktysoft.com.tr sitesini ziyaret et"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
+!define MUI_FINISHPAGE_RUN_TEXT "$(TXT_RUN)"
+!define MUI_FINISHPAGE_LINK "$(TXT_LINK)"
 !define MUI_FINISHPAGE_LINK_LOCATION "${APP_URL}"
 
 !insertmacro MUI_PAGE_WELCOME
@@ -50,6 +53,22 @@ VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 
 !insertmacro MUI_LANGUAGE "Turkish"
 !insertmacro MUI_LANGUAGE "English"
+
+LangString TXT_RUN ${LANG_TURKISH} "KtySoft Admin Toolbox'u çalıştır"
+LangString TXT_RUN ${LANG_ENGLISH} "Run KtySoft Admin Toolbox"
+LangString TXT_LINK ${LANG_TURKISH} "ktysoft.com.tr sitesini ziyaret et"
+LangString TXT_LINK ${LANG_ENGLISH} "Visit ktysoft.com.tr"
+LangString TXT_UNINSTALL ${LANG_TURKISH} "Kaldır"
+LangString TXT_UNINSTALL ${LANG_ENGLISH} "Uninstall"
+LangString TXT_X64 ${LANG_TURKISH} "Bu kurulum yalnızca 64 bit (x64) Windows'u destekler."
+LangString TXT_X64 ${LANG_ENGLISH} "This setup supports 64-bit (x64) Windows only."
+LangString TXT_RUNTIME ${LANG_TURKISH} ".NET 10 Desktop Runtime (x64) bulunamadı. Uygulamanın çalışması için gereklidir.$\n$\nEvet: indirme sayfası açılır ve kuruluma devam edilir.$\nHayır: kurulum iptal edilir."
+LangString TXT_RUNTIME ${LANG_ENGLISH} ".NET 10 Desktop Runtime (x64) was not found. The application requires it.$\n$\nYes: open the download page and continue.$\nNo: cancel the setup."
+
+; Kurulum yönetici olarak çalışır; uygulama explorer üzerinden normal yetkiyle açılır.
+Function LaunchApp
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\${APP_EXE}"'
+FunctionEnd
 
 ; .NET 10 Desktop Runtime kontrolu (Microsoft.WindowsDesktop.App 10.x).
 ; Kayit: HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App
@@ -80,16 +99,19 @@ Function CheckDotNetRuntime
     Pop $2
     Pop $1
     Pop $0
-    MessageBox MB_YESNO|MB_ICONEXCLAMATION ".NET 10 Desktop Runtime (x64) bulunamadi. Bu paket framework-dependent oldugu icin runtime gereklidir.$\n$\nEvet: indirme sayfasi acilir ve kuruluma devam edilir.$\nHayir: kurulum iptal edilir." IDYES openUrl IDNO cancel
+    ; Sessiz kurulumda soru sorulmaz, kuruluma devam edilir.
+    IfSilent done
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "$(TXT_RUNTIME)" IDYES openUrl IDNO cancel
     cancel:
-      Abort ".NET 10 Desktop Runtime gerekli. Kurulum iptal edildi."
+      Abort
     openUrl:
       ExecShell "open" "${RUNTIME_URL}"
+    done:
 FunctionEnd
 
 Function .onInit
   ${IfNot} ${RunningX64}
-    MessageBox MB_OK|MB_ICONSTOP "Bu kurulum yalnizca 64-bit (x64) Windows'u destekler."
+    MessageBox MB_OK|MB_ICONSTOP "$(TXT_X64)" /SD IDOK
     Abort
   ${EndIf}
   Call CheckDotNetRuntime
@@ -115,7 +137,7 @@ Section "Uygulama" SEC_APP
 
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE},0"
-  CreateShortcut "$SMPROGRAMS\${APP_NAME}\Kaldir.lnk" "$INSTDIR\Uninstall.exe"
+  CreateShortcut "$SMPROGRAMS\${APP_NAME}\$(TXT_UNINSTALL).lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE},0"
 SectionEnd
 
@@ -123,10 +145,28 @@ Section "Uninstall"
   SetShellVarContext all
   SetRegView 64
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
+  ; Dil kurulumdan sonra değişmiş olabilir; olası adların hepsi silinir (Kaldir: v0.1.0).
   Delete "$SMPROGRAMS\${APP_NAME}\Kaldir.lnk"
+  Delete "$SMPROGRAMS\${APP_NAME}\Kaldır.lnk"
+  Delete "$SMPROGRAMS\${APP_NAME}\Uninstall.lnk"
   RMDir "$SMPROGRAMS\${APP_NAME}"
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$INSTDIR\Uninstall.exe"
-  RMDir /r "$INSTDIR"
+  ; Kullanıcı mevcut bir klasöre kurmuş olabilir: yalnızca kurulan dosyalar silinir,
+  ; klasör ancak boş kalırsa kaldırılır.
+  Delete "$INSTDIR\KTYSoft.AdminTools.*"
+  Delete "$INSTDIR\Microsoft.Web.WebView2.*"
+  Delete "$INSTDIR\System.Management.dll"
+  Delete "$INSTDIR\System.ServiceProcess.ServiceController.dll"
+  Delete "$INSTDIR\WebView2Loader.dll"
+  Delete "$INSTDIR\en\KTYSoft.AdminTools.resources.dll"
+  RMDir "$INSTDIR\en"
+  RMDir /r "$INSTDIR\runtimes\win"
+  RMDir /r "$INSTDIR\runtimes\win-arm64"
+  RMDir /r "$INSTDIR\runtimes\win-x64"
+  RMDir /r "$INSTDIR\runtimes\win-x86"
+  RMDir "$INSTDIR\runtimes"
+  RMDir /r "$INSTDIR\${APP_EXE}.WebView2"
+  RMDir "$INSTDIR"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
 SectionEnd

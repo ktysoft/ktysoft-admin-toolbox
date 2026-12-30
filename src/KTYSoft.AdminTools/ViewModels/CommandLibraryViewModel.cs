@@ -1,6 +1,5 @@
+using System.Collections;
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Windows;
 using KTYSoft.AdminTools.Core.CommandExecution;
 using KTYSoft.AdminTools.Core.Models;
 using KTYSoft.AdminTools.Infrastructure;
@@ -13,43 +12,57 @@ public sealed class CategoryItem
     public required string Title { get; init; }
 }
 
+/// <summary>Komut tanımının ekranda gösterilen, dile ve favori durumuna göre güncellenen hali.</summary>
+public sealed class CommandItem(CommandDefinition definition, bool isFavorite) : ObservableObject
+{
+    public CommandDefinition Definition { get; } = definition;
+    public string Command => Definition.Command;
+    public CommandRisk Risk => Definition.Risk;
+    public bool RequiresAdmin => Definition.RequiresAdmin;
+    public bool RequiresHost => Definition.RequiresHost;
+
+    public string Name => Localize(Definition.NameTr, Definition.Name);
+    public string Description => Localize(Definition.DescriptionTr, Definition.Description);
+
+    private bool _isFavorite = isFavorite;
+    public bool IsFavorite
+    {
+        get => _isFavorite;
+        set => SetProperty(ref _isFavorite, value);
+    }
+
+    private static string Localize(string? turkish, string english) =>
+        LocalizationService.Instance.IsTurkish && !string.IsNullOrEmpty(turkish) ? turkish : english;
+}
+
 public sealed class CommandLibraryViewModel : ObservableObject
 {
+    private const string AllCategories = "*";
+    private const string FavoritesCategory = "★";
+
     private readonly CommandRunner _runner = new();
-    private CancellationTokenSource? _cts;
     private readonly List<OutputEntry> _allOutput = new();
-    private string _selectedCategory = "*";
+    private CancellationTokenSource? _cts;
 
     public CommandLibraryViewModel()
     {
-        RunCommandCommand = new RelayCommand(async _ => await RunSelectedAsync());
+        RunCommandCommand = new RelayCommand(async _ => await RunSelectedAsync(), () => !IsRunning);
         CancelRunCommand = new RelayCommand(_ => _cts?.Cancel(), () => IsRunning);
-        ToggleFavoriteCommand = new RelayCommand(item => ToggleFavorite((CommandDefinition)item!));
-        CopyCommandTextCommand = new RelayCommand(_ =>
-        {
-            if (SelectedCommand != null)
-            {
-                Clipboard.SetText(SelectedCommand.Command);
-            }
-        });
+        ToggleFavoriteCommand = new RelayCommand(_ => ToggleFavorite(), () => SelectedCommand != null);
+        CopyCommandTextCommand = new RelayCommand(_ => Copy(SelectedCommand!.Command), () => SelectedCommand != null);
 
-        // Output viewer
-        CopyOutputCommand = new RelayCommand(_ => CopyOutput(), () => Output.Count > 0);
-        SelectAllOutputCommand = new RelayCommand(_ => SelectAllOutput(), () => Output.Count > 0);
-        ClearOutputCommand = new RelayCommand(_ => ClearOutput(), () => Output.Count > 0);
+        CopyOutputCommand = new RelayCommand(selected => CopyOutput(selected as IList), () => Output.Count > 0);
+        ClearOutputCommand = new RelayCommand(_ => ClearOutput(), () => _allOutput.Count > 0);
         SaveOutputCommand = new RelayCommand(_ => SaveOutput(), () => Output.Count > 0);
+        ClearHistoryCommand = new RelayCommand(_ => ClearHistory(), () => History.Count > 0);
 
-        // History
-        ClearHistoryCommand = new RelayCommand(_ => ClearHistory());
-
-        LocalizationService.Instance.PropertyChanged += (_, _) => RefreshLocalizedTexts();
-
+        LocalizationService.Instance.PropertyChanged += (_, _) => InitCategories();
         InitCategories();
-        RefreshCommands();
+        RefreshHistory();
     }
 
     public ObservableCollection<CategoryItem> Categories { get; } = new();
-    public ObservableCollection<CommandDefinition> Commands { get; } = new();
+    public ObservableCollection<CommandItem> Commands { get; } = new();
     public ObservableCollection<OutputEntry> Output { get; } = new();
     public ObservableCollection<HistoryEntry> History { get; } = new();
 
@@ -57,9 +70,7 @@ public sealed class CommandLibraryViewModel : ObservableObject
     public RelayCommand CancelRunCommand { get; }
     public RelayCommand ToggleFavoriteCommand { get; }
     public RelayCommand CopyCommandTextCommand { get; }
-
     public RelayCommand CopyOutputCommand { get; }
-    public RelayCommand SelectAllOutputCommand { get; }
     public RelayCommand ClearOutputCommand { get; }
     public RelayCommand SaveOutputCommand { get; }
     public RelayCommand ClearHistoryCommand { get; }
@@ -112,17 +123,32 @@ public sealed class CommandLibraryViewModel : ObservableObject
         {
             if (SetProperty(ref _selectedCategoryItem, value))
             {
-                _selectedCategory = value?.Value ?? "*";
                 RefreshCommands();
             }
         }
     }
 
-    private CommandDefinition? _selectedCommand;
-    public CommandDefinition? SelectedCommand
+    private CommandItem? _selectedCommand;
+    public CommandItem? SelectedCommand
     {
         get => _selectedCommand;
-        set => SetProperty(ref _selectedCommand, value);
+        set
+        {
+            if (SetProperty(ref _selectedCommand, value))
+            {
+                StatusText = string.Empty;
+                ToggleFavoriteCommand.RaiseCanExecuteChanged();
+                CopyCommandTextCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    private string _host = "google.com";
+    /// <summary>Sunucu adı isteyen komutlarda (ping, tracert...) kullanılır.</summary>
+    public string Host
+    {
+        get => _host;
+        set => SetProperty(ref _host, value);
     }
 
     private string _statusText = string.Empty;
@@ -132,139 +158,120 @@ public sealed class CommandLibraryViewModel : ObservableObject
         private set => SetProperty(ref _statusText, value);
     }
 
-    public bool HasNoResults
+    public bool HasNoResults => Commands.Count == 0;
+
+    /// <summary>Genel aramadan gelen komutu, onu gizleyebilecek süzgeçleri kaldırarak seçer.</summary>
+    public void ShowCommand(string id)
     {
-        get => Commands.Count == 0;
+        SearchText = string.Empty;
+        SelectedCategoryItem = Categories.First();
+        SelectedCommand = Commands.FirstOrDefault(c => c.Definition.Id == id);
     }
 
     private void InitCategories()
     {
         var loc = LocalizationService.Instance;
+        var selected = SelectedCategoryItem?.Value ?? AllCategories;
+
         Categories.Clear();
-        Categories.Add(new CategoryItem { Value = "*", Title = loc["Lib.All"] });
-        Categories.Add(new CategoryItem { Value = "★", Title = loc["Lib.Favorites"] });
-        foreach (var cat in App.Commands.Categories)
+        Categories.Add(new CategoryItem { Value = AllCategories, Title = loc["Lib.All"] });
+        Categories.Add(new CategoryItem { Value = FavoritesCategory, Title = loc["Lib.Favorites"] });
+        foreach (var category in App.Commands.Categories)
         {
-            Categories.Add(new CategoryItem { Value = cat, Title = CategoryLocalizer.Localize(cat) });
+            Categories.Add(new CategoryItem { Value = category, Title = CategoryLocalizer.Localize(category) });
         }
 
-        SelectedCategoryItem = Categories.FirstOrDefault();
+        SelectedCategoryItem = Categories.FirstOrDefault(c => c.Value == selected) ?? Categories[0];
     }
 
     private void RefreshCommands()
     {
+        var category = SelectedCategoryItem?.Value ?? AllCategories;
+        var selectedId = SelectedCommand?.Definition.Id;
+
         Commands.Clear();
-        IReadOnlyList<CommandDefinition> source;
-
-        if (_selectedCategory == "★")
+        foreach (var definition in App.Commands.Search(SearchText))
         {
-            source = App.Commands.Commands
-                .Where(c => App.UserState.IsFavorite(c.Id))
-                .ToList();
-        }
-        else if (_selectedCategory == "*")
-        {
-            source = App.Commands.Commands;
-        }
-        else
-        {
-            source = App.Commands.ByCategory(_selectedCategory);
-        }
-
-        foreach (var cmd in source)
-        {
-            cmd.IsFavorite = App.UserState.IsFavorite(cmd.Id);
-            if (Match(cmd))
+            var isFavorite = App.UserState.IsFavorite(definition.Id);
+            if (category == AllCategories
+                || (category == FavoritesCategory && isFavorite)
+                || string.Equals(category, definition.Category, StringComparison.OrdinalIgnoreCase))
             {
-                Commands.Add(cmd);
+                Commands.Add(new CommandItem(definition, isFavorite));
             }
         }
 
+        SelectedCommand = Commands.FirstOrDefault(c => c.Definition.Id == selectedId);
         OnPropertyChanged(nameof(HasNoResults));
     }
 
-    private bool Match(CommandDefinition cmd)
-    {
-        if (string.IsNullOrWhiteSpace(SearchText))
-        {
-            return true;
-        }
-
-        var q = SearchText.Trim();
-        return Contains(cmd.Name, q) ||
-               Contains(cmd.Description, q) ||
-               Contains(cmd.Category, q) ||
-               Contains(cmd.Command, q) ||
-               cmd.Tags.Any(t => Contains(t, q));
-    }
-
-    private static bool Contains(string? value, string q)
-        => value != null && value.Contains(q, StringComparison.OrdinalIgnoreCase);
-
     private async Task RunSelectedAsync()
     {
-        var cmd = SelectedCommand;
-        if (cmd == null)
+        var loc = LocalizationService.Instance;
+        if (IsRunning)
         {
-            StatusText = LocalizationService.Instance["Lib.NoSelection"];
+            return;
+        }
+
+        if (SelectedCommand is not { } item)
+        {
+            StatusText = loc["Lib.NoSelection"];
+            return;
+        }
+
+        var definition = item.Definition;
+        string command;
+        try
+        {
+            command = definition.BuildCommand(Host);
+        }
+        catch (ArgumentException)
+        {
+            StatusText = loc["Err.InvalidHost"];
             return;
         }
 
         // Yönetici gerektiren komut: uygulama yükseltilmemişse yeniden başlatma seçeneği sun (TASK-014).
-        if (!DialogService.EnsureElevated(cmd.RequiresAdmin, cmd.Name))
+        if (!DialogService.EnsureElevated(definition.RequiresAdmin, item.Name))
         {
             return;
         }
 
-        if (cmd.Risk != CommandRisk.Safe && !IsRunning)
+        if (definition.Risk != CommandRisk.Safe
+            && !DialogService.Confirm(
+                $"{loc["Lib.ConfirmRun"]}{Environment.NewLine}{Environment.NewLine}{item.Description}{Environment.NewLine}{command}",
+                item.Name, definition.Risk))
         {
-            var confirmed = DialogService.Confirm(
-                $"{LocalizationService.Instance["Lib.ConfirmRun"]}{Environment.NewLine}{cmd.Command}",
-                cmd.Risk.ToString(),
-                cmd.Risk);
-            if (!confirmed)
-            {
-                return;
-            }
+            return;
         }
 
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
         IsRunning = true;
-        _cts = new CancellationTokenSource();
         StatusText = string.Empty;
-        AppendOutput($"> {cmd.Command}", OutputKind.Information);
+        AppendOutput($"> {command}", OutputKind.Information);
 
         try
         {
-            var result = await _runner.RunAsync(cmd, _cts.Token);
-
-            if (result.Cancelled)
+            // Progress<T> satırları UI thread'inde, geldikçe ekler.
+            var progress = new Progress<OutputLine>(line =>
             {
-                AppendOutput($"[İPTAL] {LocalizationService.Instance["Err.OperationCancelled"]}", OutputKind.Warning);
-            }
-            else if (result.TimedOut)
-            {
-                AppendOutput($"[ZAMAN AŞIMI] {LocalizationService.Instance["Err.Timeout"]}", OutputKind.Error);
-            }
-            else if (!string.IsNullOrEmpty(result.ErrorMessage))
-            {
-                AppendOutput($"[HATA] {result.ErrorMessage}", OutputKind.Error);
-            }
+                if (!string.IsNullOrWhiteSpace(line.Text))
+                {
+                    AppendOutput(line.Text, line.IsError ? OutputKind.Error : OutputKind.Information);
+                }
+            });
+            TimeSpan? timeout = definition.TimeoutSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null;
+            var result = await _runner.RunAsync(
+                command, definition.Shell, definition.RequiresAdmin, cts.Token, timeout, progress);
 
-            AppendOutputStd("STDOUT", result.StdOut, OutputKind.Information);
-            AppendOutputStd("STDERR", result.StdErr, OutputKind.Error);
-
-            var exitKind = result.ExitCode == 0 ? OutputKind.Success : OutputKind.Error;
-            AppendOutput($"{LocalizationService.Instance["Common.ExitCode"]}: {result.ExitCode}",
-                exitKind);
-            AppendOutput($"{LocalizationService.Instance["Common.Duration"]}: {result.Duration.TotalSeconds:0.00} sn",
-                OutputKind.Information);
-
+            AppendSummary(result);
             App.UserState.AddHistory(new HistoryEntry
             {
                 Date = DateTime.Now,
-                Command = cmd.Command,
-                CommandId = cmd.Id,
-                Category = cmd.Category,
+                Command = command,
+                CommandId = definition.Id,
+                Category = definition.Category,
                 ExitCode = result.ExitCode,
                 Duration = result.Duration
             });
@@ -272,8 +279,7 @@ public sealed class CommandLibraryViewModel : ObservableObject
 
             if (result.ExitCode != 0)
             {
-                App.Logger?.Warning(
-                    $"Komut çıkış kodu {result.ExitCode} ile bitti: {cmd.Command}");
+                App.Logger?.Warning($"Komut çıkış kodu {result.ExitCode} ile bitti: {command}");
             }
         }
         catch (Exception ex)
@@ -283,13 +289,33 @@ public sealed class CommandLibraryViewModel : ObservableObject
         }
         finally
         {
-            _cts.Dispose();
             _cts = null;
             IsRunning = false;
         }
     }
 
-    private void AppendOutput(string text, OutputKind kind)
+    private void AppendSummary(CommandResult result)
+    {
+        var loc = LocalizationService.Instance;
+        if (result.Cancelled)
+        {
+            AppendOutput(loc["Err.OperationCancelled"], OutputKind.Warning);
+        }
+        else if (result.TimedOut)
+        {
+            AppendOutput(loc["Err.Timeout"], OutputKind.Error);
+        }
+        else if (!string.IsNullOrEmpty(result.ErrorMessage))
+        {
+            AppendOutput(result.ErrorMessage, OutputKind.Error);
+        }
+
+        AppendOutput(
+            $"{loc["Common.ExitCode"]}: {result.ExitCode}  |  {loc["Common.Duration"]}: {result.Duration.TotalSeconds:0.00} {loc["Common.SecondsShort"]}",
+            result.ExitCode == 0 ? OutputKind.Success : OutputKind.Error);
+    }
+
+    internal void AppendOutput(string text, OutputKind kind)
     {
         var entry = new OutputEntry(text, kind);
         _allOutput.Add(entry);
@@ -298,105 +324,73 @@ public sealed class CommandLibraryViewModel : ObservableObject
             Output.Add(entry);
         }
 
+        RaiseOutputCommands();
+    }
+
+    private bool PassesFilter(OutputEntry entry) =>
+        string.IsNullOrWhiteSpace(OutputSearchText)
+        || entry.Text.Contains(OutputSearchText.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    private void ApplyOutputFilter()
+    {
+        Output.Clear();
+        foreach (var entry in _allOutput.Where(PassesFilter))
+        {
+            Output.Add(entry);
+        }
+
+        RaiseOutputCommands();
+    }
+
+    private void RaiseOutputCommands()
+    {
         CopyOutputCommand.RaiseCanExecuteChanged();
-        SelectAllOutputCommand.RaiseCanExecuteChanged();
         ClearOutputCommand.RaiseCanExecuteChanged();
         SaveOutputCommand.RaiseCanExecuteChanged();
     }
 
-    private bool PassesFilter(OutputEntry entry) =>
-        string.IsNullOrWhiteSpace(OutputSearchText) ||
-        entry.Text.Contains(OutputSearchText.Trim(), StringComparison.OrdinalIgnoreCase);
-
-    private void AppendOutputStd(string label, string text, OutputKind kind)
+    /// <summary>Seçili satırları, seçim yoksa görünen tüm satırları kopyalar.</summary>
+    private void CopyOutput(IList? selected)
     {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return;
-        }
-
-        AppendOutput($"[{label}]", kind);
-        foreach (var line in text.Split('\n'))
-        {
-            var trimmed = line.TrimEnd('\r');
-            if (!string.IsNullOrWhiteSpace(trimmed))
-            {
-                AppendOutput(trimmed, kind);
-            }
-        }
+        var chosen = selected?.OfType<OutputEntry>().ToHashSet();
+        var lines = chosen is { Count: > 0 } ? Output.Where(chosen.Contains) : Output;
+        Copy(string.Join(Environment.NewLine, lines.Select(o => o.Text)));
     }
 
-    private void ApplyOutputFilter()
+    private void Copy(string text)
     {
-        foreach (var entry in _allOutput)
-        {
-            entry.IsVisible = PassesFilter(entry);
-        }
-    }
-
-    private void CopyOutput()
-    {
-        try
-        {
-            var text = string.Join(Environment.NewLine,
-                Output.Where(o => o.IsVisible).Select(o => o.Text));
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                Clipboard.SetText(text);
-                StatusText = "Kopyalandı.";
-            }
-        }
-        catch (Exception ex)
-        {
-            App.Logger?.Error("Pano kopyalama hatası.", ex);
-        }
-    }
-
-    private void SelectAllOutput()
-    {
-        // ListBox seçimi View tarafında gerçekleştirilir (isVisible listesinin tamamı).
-        StatusText = $"Görünen satır: {Output.Count(o => o.IsVisible)}";
+        var loc = LocalizationService.Instance;
+        StatusText = DialogService.CopyToClipboard(text) ? loc["Out.Copied"] : loc["Out.CopyFailed"];
     }
 
     private void ClearOutput()
     {
         _allOutput.Clear();
-        Output.Clear();
         ApplyOutputFilter();
     }
 
     private void SaveOutput()
     {
-        var dlg = new Microsoft.Win32.SaveFileDialog
+        var loc = LocalizationService.Instance;
+        var path = DialogService.SaveTextFile(
+            $"admintoolbox-output-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
+            string.Join(Environment.NewLine, Output.Select(o => o.Text)),
+            loc["Out.SaveDialogTitle"]);
+        if (path != null)
         {
-            Title = LocalizationService.Instance["Out.SaveDialogTitle"],
-            Filter = "Metin dosyası (*.txt)|*.txt|Tüm dosyalar (*.*)|*.*",
-            DefaultExt = ".txt",
-            FileName = $"admintoolbox-output-{DateTime.Now:yyyyMMdd-HHmmss}.txt"
-        };
-
-        if (dlg.ShowDialog() == true)
-        {
-            try
-            {
-                var text = string.Join(Environment.NewLine,
-                    _allOutput.Where(o => o.IsVisible).Select(o => o.Text));
-                File.WriteAllText(dlg.FileName, text);
-                StatusText = LocalizationService.Instance["Out.Saved"];
-            }
-            catch (Exception ex)
-            {
-                DialogService.ShowError(ex.Message);
-                App.Logger?.Error("Çıktı kaydedilemedi.", ex);
-            }
+            StatusText = loc["Out.Saved"];
         }
     }
 
-    private void ToggleFavorite(CommandDefinition cmd)
+    private void ToggleFavorite()
     {
-        var isFav = App.UserState.ToggleFavorite(cmd.Id);
-        cmd.IsFavorite = isFav;
-        if (_selectedCategory == "★")
+        if (SelectedCommand is not { } item)
+        {
+            return;
+        }
+
+        item.IsFavorite = App.UserState.ToggleFavorite(item.Definition.Id);
+        if (SelectedCategoryItem?.Value == FavoritesCategory)
         {
             RefreshCommands();
         }
@@ -404,27 +398,22 @@ public sealed class CommandLibraryViewModel : ObservableObject
 
     private void ClearHistory()
     {
-        if (DialogService.Confirm(LocalizationService.Instance["Lib.ConfirmClearHistory"],
-                LocalizationService.Instance["Lib.ClearHistory"]))
+        var loc = LocalizationService.Instance;
+        if (DialogService.Confirm(loc["Lib.ConfirmClearHistory"], loc["Lib.ClearHistory"]))
         {
             App.UserState.ClearHistory();
             RefreshHistory();
         }
     }
 
-    public void RefreshHistory()
+    private void RefreshHistory()
     {
         History.Clear();
         foreach (var entry in App.UserState.History)
         {
             History.Add(entry);
         }
-    }
 
-    private void RefreshLocalizedTexts()
-    {
-        InitCategories();
-        RefreshCommands();
-        RefreshHistory();
+        ClearHistoryCommand.RaiseCanExecuteChanged();
     }
 }

@@ -31,14 +31,13 @@ public sealed class RepairCenterViewModel : ObservableObject
     private static readonly TimeSpan RepairTimeout = TimeSpan.FromMinutes(60);
 
     private readonly CommandRunner _runner = new();
-    private readonly System.Text.StringBuilder _liveOutput = new();
     private CancellationTokenSource? _cts;
 
     public RepairCenterViewModel()
     {
-        RunCommand = new RelayCommand(async _ => await RunSelectedAsync());
+        RunCommand = new RelayCommand(async _ => await RunSelectedAsync(), () => !IsRunning);
         CancelCommand = new RelayCommand(_ => _cts?.Cancel(), () => IsRunning);
-        RefreshLocalized();
+        LocalizationService.Instance.PropertyChanged += (_, _) => RefreshLocalized();
 
         foreach (var op in RepairCatalog.Operations)
         {
@@ -66,6 +65,7 @@ public sealed class RepairCenterViewModel : ObservableObject
             if (SetProperty(ref _isRunning, value))
             {
                 CancelCommand.RaiseCanExecuteChanged();
+                RunCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -86,8 +86,9 @@ public sealed class RepairCenterViewModel : ObservableObject
 
     private async Task RunSelectedAsync()
     {
-        if (Selected == null)
+        if (IsRunning || Selected == null)
         {
+            StatusText = Selected == null ? LocalizationService.Instance["Rpr.SelectOperation"] : StatusText;
             return;
         }
 
@@ -110,30 +111,14 @@ public sealed class RepairCenterViewModel : ObservableObject
 
         IsRunning = true;
         _cts = new CancellationTokenSource();
-        _liveOutput.Clear();
         Output = string.Empty;
         StatusText = $"> {operation.Command}";
 
         try
         {
-            var cmd = new Core.Models.CommandDefinition
-            {
-                Name = operation.NameKey,
-                Command = operation.Command,
-                Shell = Core.Models.CommandShell.Cmd,
-                Risk = operation.Risk,
-                RequiresAdmin = operation.RequiresAdmin,
-                RequiresRestart = operation.RequiresRestart
-            };
-
-            // Progress<T> UI thread'inde (SynchronizationContext) çağrılır; satırlar geldikçe ekrana yazılır.
-            var progress = new Progress<string>(line =>
-            {
-                _liveOutput.AppendLine(line);
-                Output = _liveOutput.ToString();
-            });
-
-            var result = await _runner.RunAsync(cmd, _cts.Token, progress, RepairTimeout);
+            var live = new LiveOutput(text => Output = text);
+            var result = await _runner.RunAsync(
+                operation.Command, Core.Models.CommandShell.Cmd, operation.RequiresAdmin, _cts.Token, RepairTimeout, live.Progress);
 
             // Son durum: birleşik çıktı + hata mesajı (varsa)
             var final = result.CombinedOutput;
@@ -150,7 +135,7 @@ public sealed class RepairCenterViewModel : ObservableObject
             {
                 { Cancelled: true } => loc["Err.OperationCancelled"],
                 { TimedOut: true } => loc["Err.Timeout"],
-                _ => $"{loc["Common.ExitCode"]}: {result.ExitCode}  |  {loc["Common.Duration"]}: {result.Duration.TotalSeconds:0} sn"
+                _ => $"{loc["Common.ExitCode"]}: {result.ExitCode}  |  {loc["Common.Duration"]}: {result.Duration.TotalSeconds:0} {loc["Common.SecondsShort"]}"
             };
 
             if (result.ExitCode == 0 && operation.RequiresRestart)

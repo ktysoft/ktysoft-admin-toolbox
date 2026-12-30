@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using KTYSoft.AdminTools.Core.Services;
-using KTYSoft.AdminTools.Core.SystemInformation;
 using KTYSoft.AdminTools.Infrastructure;
 
 namespace KTYSoft.AdminTools.ViewModels;
@@ -9,18 +8,16 @@ public sealed class ServiceManagerViewModel : ObservableObject
 {
     public ServiceManagerViewModel()
     {
-        RefreshCommand = new RelayCommand(_ => RefreshServices());
-        StartCommand = new RelayCommand(item => Start((ServiceItem)item!));
-        StopCommand = new RelayCommand(item => Stop((ServiceItem)item!));
-        RestartCommand = new RelayCommand(item => Restart((ServiceItem)item!));
+        RefreshCommand = new RelayCommand(async _ => await RefreshAsync(), () => !IsBusy);
+        StartCommand = Action(WindowsServiceService.Start, null, "Svc.Started");
+        StopCommand = Action(WindowsServiceService.Stop, "Svc.ConfirmStop", "Svc.Stopped");
+        RestartCommand = Action(WindowsServiceService.Restart, "Svc.ConfirmRestart", "Svc.Restarted");
         OpenConsoleCommand = new RelayCommand(_ => OpenServicesConsole());
 
-        RefreshServices();
+        _ = RefreshAsync();
     }
 
     public ObservableCollection<ServiceItem> Services { get; } = new();
-
-    public bool IsAdmin => SystemInfoService.IsAdministrator();
 
     public RelayCommand RefreshCommand { get; }
     public RelayCommand StartCommand { get; }
@@ -32,7 +29,26 @@ public sealed class ServiceManagerViewModel : ObservableObject
     public ServiceItem? SelectedService
     {
         get => _selectedService;
-        set => SetProperty(ref _selectedService, value);
+        set
+        {
+            if (SetProperty(ref _selectedService, value))
+            {
+                RaiseCommands();
+            }
+        }
+    }
+
+    private bool _isBusy;
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                RaiseCommands();
+            }
+        }
     }
 
     private string _statusText = string.Empty;
@@ -42,92 +58,82 @@ public sealed class ServiceManagerViewModel : ObservableObject
         private set => SetProperty(ref _statusText, value);
     }
 
-    public void RefreshServices()
+    private void RaiseCommands()
     {
-        Services.Clear();
+        RefreshCommand.RaiseCanExecuteChanged();
+        StartCommand.RaiseCanExecuteChanged();
+        StopCommand.RaiseCanExecuteChanged();
+        RestartCommand.RaiseCanExecuteChanged();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        StatusText = LocalizationService.Instance["Common.Loading"];
         try
         {
-            foreach (var s in WindowsServiceService.GetAll())
-            {
-                Services.Add(s);
-            }
-
-            StatusText = $"{Services.Count} servis";
+            await LoadAsync();
+            StatusText = string.Format(LocalizationService.Instance["Svc.Count"], Services.Count);
         }
         catch (Exception ex)
         {
             StatusText = ex.Message;
             App.Logger?.Error("Servis listesi alınamadı.", ex);
         }
-    }
-
-    private void Start(ServiceItem item)
-    {
-        if (item == null)
+        finally
         {
-            return;
-        }
-
-        try
-        {
-            var result = WindowsServiceService.Start(item.Name);
-            StatusText = result;
-            RefreshServices();
-        }
-        catch (Exception ex)
-        {
-            StatusText = $"{LocalizationService.Instance["Svc.ActionFailed"]} {ex.Message}";
-            App.Logger?.Warning($"Servis başlatılamadı: {item.Name} — {ex.Message}");
+            IsBusy = false;
         }
     }
 
-    private void Stop(ServiceItem item)
+    private async Task LoadAsync()
     {
-        if (item == null)
+        var items = await Task.Run(WindowsServiceService.GetAll);
+        var selected = SelectedService?.Name;
+        Services.Clear();
+        foreach (var s in items)
         {
-            return;
+            Services.Add(s);
         }
 
-        if (!DialogService.Confirm(LocalizationService.Instance["Svc.ConfirmStop"], item.DisplayName))
-        {
-            return;
-        }
-
-        try
-        {
-            var result = WindowsServiceService.Stop(item.Name);
-            StatusText = result;
-            RefreshServices();
-        }
-        catch (Exception ex)
-        {
-            StatusText = $"{LocalizationService.Instance["Svc.ActionFailed"]} {ex.Message}";
-            App.Logger?.Warning($"Servis durdurulamadı: {item.Name} — {ex.Message}");
-        }
+        SelectedService = Services.FirstOrDefault(s => s.Name == selected);
     }
 
-    private void Restart(ServiceItem item)
+    private RelayCommand Action(Action<string> action, string? confirmKey, string doneKey) =>
+        new(async _ => await RunAsync(action, confirmKey, doneKey), () => SelectedService != null && !IsBusy);
+
+    private async Task RunAsync(Action<string> action, string? confirmKey, string doneKey)
     {
-        if (item == null)
+        var loc = LocalizationService.Instance;
+        if (IsBusy || SelectedService is not { } item
+            || !DialogService.EnsureElevated(requiresAdmin: true, item.DisplayName)
+            || (confirmKey != null && !DialogService.Confirm(loc[confirmKey], item.DisplayName)))
         {
             return;
         }
 
-        if (!DialogService.Confirm(LocalizationService.Instance["Svc.ConfirmRestart"], item.DisplayName))
-        {
-            return;
-        }
-
+        IsBusy = true;
+        StatusText = loc["Common.Working"];
         try
         {
-            var result = WindowsServiceService.Restart(item.Name);
-            StatusText = result;
-            RefreshServices();
+            // Durum değişimi 30 sn sürebilir; UI donmasın diye arka planda beklenir.
+            await Task.Run(() => action(item.Name));
+            await LoadAsync();
+            StatusText = string.Format(loc[doneKey], item.DisplayName);
         }
         catch (Exception ex)
         {
-            StatusText = $"{LocalizationService.Instance["Svc.ActionFailed"]} {ex.Message}";
-            App.Logger?.Warning($"Servis yeniden başlatılamadı: {item.Name} — {ex.Message}");
+            StatusText = $"{loc["Svc.ActionFailed"]} {(ex.InnerException ?? ex).Message}";
+            App.Logger?.Warning($"Servis işlemi başarısız: {item.Name} — {ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 

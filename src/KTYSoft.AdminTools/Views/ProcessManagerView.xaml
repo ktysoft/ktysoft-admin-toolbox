@@ -23,7 +23,7 @@
                   ScrollViewer.VerticalScrollBarVisibility="Auto">
             <ListView.View>
                 <GridView>
-                    <GridViewColumn Header="{l10n:Loc Proc.Title}" Width="170">
+                    <GridViewColumn Header="{l10n:Loc Proc.Name}" Width="190">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
@@ -37,6 +37,13 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
+                    <GridViewColumn Header="{l10n:Loc Proc.Cpu}" Width="80">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Cpu, StringFormat={}{0:0.0}, TargetNullValue=-}" FontSize="12" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                     <GridViewColumn Header="{l10n:Loc Proc.Mem}" Width="90">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
@@ -44,16 +51,16 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="{l10n:Loc Proc.Path}" Width="280">
+                    <GridViewColumn Header="{l10n:Loc Proc.Path}" Width="250">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Path, Converter={StaticResource EmptyToDash}}"
-                                           TextTrimming="CharacterEllipsis" FontSize="12"
+                                           TextTrimming="CharacterEllipsis" FontSize="12" ToolTip="{Binding Path}"
                                            Foreground="{DynamicResource Brush.TextSecondary}" />
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="{l10n:Loc Proc.User}" Width="130">
+                    <GridViewColumn Header="{l10n:Loc Proc.User}" Width="190">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding User, Converter={StaticResource EmptyToDash}}" FontSize="12" />
@@ -67,9 +74,9 @@
         <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0">
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource DangerButton}" Content="{l10n:Loc Proc.Kill}"
-                        Command="{Binding KillCommand}" CommandParameter="{Binding Selected}" />
+                        Command="{Binding KillCommand}" />
                 <Button Content="{l10n:Loc Proc.OpenLocation}" Margin="8,0,0,0"
-                        Command="{Binding OpenLocationCommand}" CommandParameter="{Binding Selected}" />
+                        Command="{Binding OpenLocationCommand}" />
             </StackPanel>
         </Border>
     </Grid>

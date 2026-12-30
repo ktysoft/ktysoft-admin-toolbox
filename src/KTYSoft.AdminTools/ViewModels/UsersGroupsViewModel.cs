@@ -70,7 +70,7 @@ public sealed class UsersGroupsViewModel : ObservableObject
         StatusText = LocalizationService.Instance["Common.Loading"];
         try
         {
-            // WMI + net.exe sorguları UI thread'ini dondurmasın diye arka planda çalışır.
+            // Grup üyeleri tek tek sorgulanır; UI thread'ini dondurmasın diye arka planda çalışır.
             var users = await Task.Run(LocalUsersService.GetUsers);
             var groups = await Task.Run(LocalUsersService.GetGroups);
 
@@ -90,7 +90,7 @@ public sealed class UsersGroupsViewModel : ObservableObject
             SelectedGroup = Groups.FirstOrDefault();
             StatusText = Users.Count == 0 && Groups.Count == 0
                 ? LocalizationService.Instance["Usr.NoData"]
-                : $"{Users.Count} kullanıcı, {Groups.Count} grup";
+                : string.Format(LocalizationService.Instance["Usr.Count"], Users.Count, Groups.Count);
         }
         catch (Exception ex)
         {
